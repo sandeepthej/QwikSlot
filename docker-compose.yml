@@ -1,0 +1,24 @@
+# Local convenience file.
+# Primary local stack uses `supabase start` (Supabase CLI manages Postgres 15, PostGIS,
+# Auth, Studio, Realtime, Storage, and Inbucket together).
+#
+# Use this file only if you want to start the full JS monorepo alongside Supabase via:
+#   pnpm local:start
+#
+# Optional standalone PostGIS image for inspecting migrations without full Supabase Studio:
+services:
+  postgres-postgis:
+    image: postgis/postgis:15-3.4
+    profiles: ['standalone-db']
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: slotsync
+    ports:
+      - '54329:5432'
+    volumes:
+      - slotsync_pgdata:/var/lib/postgresql/data
+
+volumes:
+  slotsync_pgdata:
+

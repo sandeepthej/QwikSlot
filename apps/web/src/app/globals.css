@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f6f8f7;
+  --surface: #ffffff;
+  --surface-muted: #eef2f0;
+  --border: #d9e2de;
+  --fg: #12201c;
+  --fg-muted: #52635d;
+
+  --accent: #0f766e;
+  --accent-hover: #0d625b;
+  --accent-soft: #e6f4f1;
+  --accent-fg: #ffffff;
+
+  /* Resource derived status palette (Section 11) */
+  --status-available: #047857;
+  --status-available-soft: #d1fae5;
+  --status-booked: #1d4ed8;
+  --status-booked-soft: #dbeafe;
+  --status-occupied: #b45309;
+  --status-occupied-soft: #fef3c7;
+  --status-blocked: #be123c;
+  --status-blocked-soft: #ffe4e6;
+  --status-maintenance: #475569;
+  --status-maintenance-soft: #e2e8f0;
+}
+
+.dark {
+  --bg: #0c1210;
+  --surface: #131c19;
+  --surface-muted: #1b2723;
+  --border: #263631;
+  --fg: #ebf2ef;
+  --fg-muted: #9eb0aa;
+
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: #13312d;
+  --accent-fg: #08201d;
+
+  --status-available: #34d399;
+  --status-available-soft: #064e3b;
+  --status-booked: #60a5fa;
+  --status-booked-soft: #1e3a8a;
+  --status-occupied: #fbbf24;
+  --status-occupied-soft: #78350f;
+  --status-blocked: #fb7185;
+  --status-blocked-soft: #881337;
+  --status-maintenance: #94a3b8;
+  --status-maintenance-soft: #334155;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessible visible focus rings on every interactive control */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Minimum 44px tap target helper for mobile-first usability */
+.tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Glossy shimmer & subtle ambient motion utilities */
+@keyframes slotsync-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes slotsync-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) scale(1.04);
+  }
+}
+
+.gloss-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.gloss-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(255, 255, 255, 0.06) 48%,
+    rgba(255, 255, 255, 0) 52%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gloss-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.gloss-btn:hover::after,
+.group:hover .gloss-btn::after {
+  animation: slotsync-shimmer 0.85s ease forwards;
+}
+
+.ambient-orb {
+  animation: slotsync-float 9s ease-in-out infinite;
+}
+
+.ambient-orb-slow {
+  animation: slotsync-float 13s ease-in-out infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .ambient-orb-slow,
+  .gloss-btn::after {
+    animation: none !important;
+  }
+}
+
