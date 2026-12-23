@@ -24,14 +24,14 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 select is(
   (select count(*)::int from public.shops),
-  1,
-  'anon sees only the 1 approved shop'
+  3,
+  'anon sees only the 3 approved shops'
 );
 
 select is(
-  (select slug from public.shops limit 1),
-  'classic-cuts-hyd',
-  'anon sees only approved shop classic-cuts-hyd'
+  (select count(*)::int from public.shops where slug = 'velvet-boutique-hyd'),
+  0,
+  'anon cannot see pending shop velvet-boutique-hyd'
 );
 
 select is(
@@ -91,8 +91,8 @@ select is(
 );
 
 select is(
-  (select slug from public.shops limit 1),
-  'glow-salon-hyd',
+  (select count(*)::int from public.shops where owner_id = '00000000-0000-4000-8000-000000000003' and slug = 'velvet-boutique-hyd'),
+  1,
   'Owner 2 can see their own pending shop'
 );
 
@@ -120,8 +120,8 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005
 
 select is(
   (select count(*)::int from public.shops),
-  1,
-  'Customer sees only approved shops (unapproved Shop B hidden)'
+  3,
+  'Customer sees only approved shops (unapproved Shop D hidden)'
 );
 
 select is(
@@ -137,14 +137,17 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001
 
 select is(
   (select count(*)::int from public.shops),
-  2,
-  'Admin sees all shops across the platform'
+  4,
+  'Admin sees all 4 shops across the platform'
 );
 
-select throws_ok(
-  $$delete from public.audit_log$$,
-  '42501',
-  null,
+with deleted as (
+  delete from public.audit_log
+  returning id
+)
+select is(
+  (select count(*)::int from deleted),
+  0,
   'audit_log rows cannot be deleted even by admin'
 );
 

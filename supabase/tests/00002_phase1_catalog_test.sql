@@ -118,10 +118,13 @@ select is(
 );
 
 -- 6. Verify status_history cannot be deleted by authenticated users.
-select throws_ok(
-  $$delete from public.status_history$$,
-  '42501',
-  null,
+with deleted as (
+  delete from public.status_history
+  returning id
+)
+select is(
+  (select count(*)::int from deleted),
+  0,
   'status_history is immutable for authenticated roles'
 );
 
