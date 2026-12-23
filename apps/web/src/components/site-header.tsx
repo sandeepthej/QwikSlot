@@ -140,12 +140,14 @@ export function SiteHeader({
               <span className="hidden sm:inline">{t.nav.signOut}</span>
             </Button>
           ) : (
-            <Link
-              href="/login"
-              className="gloss-btn tap-target inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-teal-500 to-teal-700 px-5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(15,118,110,0.65),inset_0_1px_0_rgba(255,255,255,0.4)] transition-all duration-200 hover:-translate-y-0.5 hover:from-teal-400 hover:to-teal-600 active:scale-[0.97] dark:from-teal-300 dark:to-teal-500 dark:text-[#04211e] dark:shadow-[0_8px_24px_-6px_rgba(45,212,191,0.6),inset_0_1px_0_rgba(255,255,255,0.6)]"
-            >
-              {t.nav.signIn}
-            </Link>
+            !isOverlay && (
+              <Link
+                href="/login"
+                className="gloss-btn tap-target inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-teal-500 to-teal-700 px-5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(15,118,110,0.65),inset_0_1px_0_rgba(255,255,255,0.4)] transition-all duration-200 hover:-translate-y-0.5 hover:from-teal-400 hover:to-teal-600 active:scale-[0.97] dark:from-teal-300 dark:to-teal-500 dark:text-[#04211e] dark:shadow-[0_8px_24px_-6px_rgba(45,212,191,0.6),inset_0_1px_0_rgba(255,255,255,0.6)]"
+              >
+                {t.nav.signIn}
+              </Link>
+            )
           )}
         </nav>
       </div>

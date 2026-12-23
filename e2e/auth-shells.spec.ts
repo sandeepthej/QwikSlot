@@ -15,7 +15,7 @@ test.describe('Phase 0 app shells & theme toggle', () => {
 
   test('renders unified login page with Team and Customer OTP tabs', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: /Welcome to SlotSync/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Welcome to QwikSlot/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /Owner \/ Staff \/ Admin/i })).toBeVisible();
     await page.getByRole('tab', { name: /Customer \(OTP\)/i }).click();
     await expect(page.getByLabel(/Mobile number/i)).toBeVisible();

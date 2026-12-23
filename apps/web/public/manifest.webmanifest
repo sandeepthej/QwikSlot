@@ -1,6 +1,6 @@
 {
-  "name": "SlotSync — Appointments & Live Queue",
-  "short_name": "SlotSync",
+  "name": "QwikSlot — Appointments & Live Queue",
+  "short_name": "QwikSlot",
   "description": "Book real available slots at nearby salons, barber shops, and boutiques.",
   "start_url": "/",
   "display": "standalone",
@@ -8,4 +8,3 @@
   "theme_color": "#0f766e",
   "icons": []
 }
-

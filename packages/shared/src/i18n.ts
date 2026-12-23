@@ -82,7 +82,7 @@ export interface TranslationDictionary {
 }
 
 const en: TranslationDictionary = {
-  appName: 'SlotSync',
+  appName: 'QwikSlot',
   tagline: 'Book trusted salons & barbers without the wait',
   nav: {
     discover: 'Discover',
@@ -102,7 +102,7 @@ const en: TranslationDictionary = {
     emptyStateTitle: 'Nothing here yet',
   },
   auth: {
-    title: 'Welcome to SlotSync',
+    title: 'Welcome to QwikSlot',
     subtitle: 'Sign in to manage bookings, run your shop, or administer the platform.',
     tabCustomer: 'Customer (OTP)',
     tabTeam: 'Owner / Staff / Admin',
@@ -163,7 +163,7 @@ const en: TranslationDictionary = {
 };
 
 const te: TranslationDictionary = {
-  appName: 'SlotSync',
+  appName: 'QwikSlot',
   tagline: 'నిరీక్షణ లేకుండా నమ్మకమైన సెలూన్లు & బార్బర్‌లను బుక్ చేయండి',
   nav: {
     discover: 'కనుగొనండి',
@@ -183,7 +183,7 @@ const te: TranslationDictionary = {
     emptyStateTitle: 'ఇంకా ఏమీ లేదు',
   },
   auth: {
-    title: 'SlotSyncకి స్వాగతం',
+    title: 'QwikSlotకి స్వాగతం',
     subtitle: 'బుకింగ్‌లను నిర్వహించడానికి, మీ షాప్ నడపడానికి లేదా ప్లాట్‌ఫారమ్ నిర్వహించడానికి సైన్ ఇన్ చేయండి.',
     tabCustomer: 'కస్టమర్ (OTP)',
     tabTeam: 'యజమాని / సిబ్బంది / అడ్మిన్',
@@ -244,7 +244,7 @@ const te: TranslationDictionary = {
 };
 
 const hi: TranslationDictionary = {
-  appName: 'SlotSync',
+  appName: 'QwikSlot',
   tagline: 'बिना इंतज़ार किए भरोसेमंद सैलून और बार्बर बुक करें',
   nav: {
     discover: 'खोजें',
@@ -264,7 +264,7 @@ const hi: TranslationDictionary = {
     emptyStateTitle: 'यहाँ अभी कुछ नहीं है',
   },
   auth: {
-    title: 'SlotSync में आपका स्वागत है',
+    title: 'QwikSlot में आपका स्वागत है',
     subtitle: 'बुकिंग प्रबंधित करने, अपनी दुकान चलाने या प्लेटफ़ॉर्म संचालित करने के लिए साइन इन करें।',
     tabCustomer: 'ग्राहक (OTP)',
     tabTeam: 'मालिक / स्टाफ / एडमिन',

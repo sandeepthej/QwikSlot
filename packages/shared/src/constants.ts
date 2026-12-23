@@ -1,4 +1,4 @@
-export const APP_NAME = 'SlotSync';
+export const APP_NAME = 'QwikSlot';
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 export const DEFAULT_CURRENCY = 'INR';
 
