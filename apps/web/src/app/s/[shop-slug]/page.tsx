@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Clock, ExternalLink, MapPin, Phone, Scissors, Users } from 'lucide-react';
 import { WEEKDAY_LABELS, formatInrFromPaise } from '@slotsync/shared';
+import { GlossyBackdrop } from '@/components/glossy-backdrop';
 import { LocationMap } from '@/components/location-map';
 import { SiteHeader } from '@/components/site-header';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -100,11 +101,12 @@ export default async function PublicShopPage({ params }: PublicShopPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="relative isolate min-h-screen">
+      <GlossyBackdrop imageSrc="/images/book-boutique-bg.webp" />
       <SiteHeader area="public" />
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-        <section className="rounded-card border border-border bg-surface p-6 shadow-sm sm:p-8">
+      <main className="relative z-10 mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+        <section className="rounded-3xl border border-white/80 bg-white/75 p-6 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl sm:p-8 dark:border-white/15 dark:bg-slate-900/65 dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.2)]">
           <div className="space-y-3">
             <span className="inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold capitalize text-accent">
               {String(shop.category)}
@@ -127,7 +129,7 @@ export default async function PublicShopPage({ params }: PublicShopPageProps) {
             <div className="pt-2">
               <Link
                 href={`/s/${String(shop.slug)}/book`}
-                className="tap-target inline-flex items-center justify-center rounded-control bg-accent px-6 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+                className="gloss-btn tap-target inline-flex items-center justify-center rounded-xl bg-accent px-6 text-sm font-semibold text-accent-fg shadow-md transition-all hover:bg-accent-hover"
               >
                 Book appointment
               </Link>

@@ -24,7 +24,7 @@ export default async function QrPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="relative isolate min-h-screen">
       <SiteHeader area="dashboard" userEmail={profile?.email} userRole={profile?.role} />
       <OwnerNav />
 

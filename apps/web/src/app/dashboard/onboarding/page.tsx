@@ -211,7 +211,7 @@ export default function OnboardingWizardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="relative isolate min-h-screen">
       <SiteHeader area="dashboard" />
       <OwnerNav />
 

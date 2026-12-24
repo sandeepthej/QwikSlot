@@ -27,7 +27,7 @@ export default async function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="relative isolate min-h-screen">
       <SiteHeader area="admin" userEmail={profile?.email} userRole={profile?.role} />
       <AdminNav />
 

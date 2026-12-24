@@ -57,6 +57,16 @@
   border-color: var(--border);
 }
 
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), Georgia, serif;
+    font-variant-ligatures: common-ligatures discretionary-ligatures;
+    letter-spacing: -0.015em;
+  }
+}
+
 html,
 body {
   background-color: var(--bg);
@@ -139,6 +149,22 @@ body {
   animation: slotsync-shimmer 0.85s ease forwards;
 }
 
+@keyframes slotsync-pattern-drift {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+.pattern-drift {
+  animation: slotsync-pattern-drift 38s ease-in-out infinite;
+}
+
 .ambient-orb {
   animation: slotsync-float 9s ease-in-out infinite;
 }
@@ -150,6 +176,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb,
   .ambient-orb-slow,
+  .pattern-drift,
   .gloss-btn::after {
     animation: none !important;
   }

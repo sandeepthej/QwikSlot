@@ -84,7 +84,7 @@ export default function AdminApprovalsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="relative isolate min-h-screen">
       <SiteHeader area="admin" />
       <AdminNav />
 

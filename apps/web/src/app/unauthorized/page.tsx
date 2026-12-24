@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { ROLE_HOME_PATH } from '@slotsync/shared';
+import { GlossyBackdrop } from '@/components/glossy-backdrop';
 import { SiteHeader } from '@/components/site-header';
 import { Card } from '@/components/ui/card';
 import { getCurrentSessionProfile } from '@/lib/auth';
@@ -10,10 +11,11 @@ export default async function UnauthorizedPage() {
   const safeHref = profile ? ROLE_HOME_PATH[profile.role] : '/login';
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="relative isolate min-h-screen">
+      <GlossyBackdrop imageSrc="/images/book-boutique-bg.webp" />
       <SiteHeader area="public" userEmail={profile?.email} userRole={profile?.role} />
 
-      <main className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-10">
+      <main className="relative z-10 mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-10">
         <Card className="w-full space-y-4 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-status-blocked-soft text-status-blocked">
             <Lock className="h-6 w-6" aria-hidden="true" />
@@ -25,7 +27,7 @@ export default async function UnauthorizedPage() {
           </p>
           <Link
             href={safeHref}
-            className="tap-target inline-flex w-full items-center justify-center rounded-control bg-accent px-4 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+            className="gloss-btn tap-target inline-flex w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-fg shadow-md transition-all hover:bg-accent-hover"
           >
             Go to your area
           </Link>

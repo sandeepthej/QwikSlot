@@ -55,22 +55,47 @@ function LoginForm() {
   const [otpCode, setOtpCode] = React.useState('');
   const [otpDevHint, setOtpDevHint] = React.useState<string | null>(null);
 
-  // Interactive glossy spotlight tracking
-  const cardRef = React.useRef<HTMLDivElement | null>(null);
-  const [spot, setSpot] = React.useState<{ x: number; y: number; active: boolean }>({
+  // Full-page watery cursor aura + ripple trail
+  const [waterCursor, setWaterCursor] = React.useState<{ x: number; y: number; active: boolean }>({
     x: 50,
     y: 50,
+    active: false,
+  });
+
+  function handlePageMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (!isCustomerPortal) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setWaterCursor({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+      active: true,
+    });
+  }
+
+  // Interactive glossy spotlight + 3D tilt tracking
+  const cardRef = React.useRef<HTMLDivElement | null>(null);
+  const [spot, setSpot] = React.useState<{
+    x: number;
+    y: number;
+    rx: number;
+    ry: number;
+    active: boolean;
+  }>({
+    x: 50,
+    y: 50,
+    rx: 0,
+    ry: 0,
     active: false,
   });
 
   function handleCardMove(e: React.MouseEvent<HTMLDivElement>) {
     const rect = cardRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setSpot({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-      active: true,
-    });
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    const ry = ((xPct - 50) / 50) * 4;
+    const rx = ((50 - yPct) / 50) * 4;
+    setSpot({ x: xPct, y: yPct, rx, ry, active: true });
   }
 
   async function handleEmailSignIn(e: React.FormEvent) {
@@ -344,22 +369,109 @@ function LoginForm() {
 
   const glassLabelClass = 'text-slate-800 dark:text-slate-100';
 
-  return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-100 transition-colors duration-300 dark:bg-slate-950">
-      {/* Bright salon styling tools photography */}
-      <img
-        src="/images/customer-login-bg.jpg"
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-        className="pointer-events-none absolute inset-0 h-full w-full scale-[1.02] object-cover object-center brightness-[1.03] contrast-[1.04] saturate-[1.05] transition-[filter] duration-500 dark:brightness-[0.42] dark:contrast-[1.12] dark:saturate-[1.1]"
-      />
+  const bgImageSrc =
+    roleParam === 'customer'
+      ? '/images/customer-login-bg.jpg'
+      : roleParam === 'owner'
+        ? '/images/owner-luxe-bg.jpg'
+        : roleParam === 'admin'
+          ? '/images/admin-spa-bg.webp'
+          : '/images/hero-studio.jpg?v=2';
 
-      {/* Dual-mode luminous glass veil */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/55 via-white/35 to-white/65 transition-colors duration-500 dark:from-slate-950/65 dark:via-slate-950/45 dark:to-slate-950/75"
-      />
+  const portalBadge =
+    roleParam === 'customer'
+      ? 'Customer Sign In'
+      : roleParam === 'owner'
+        ? 'Shop Owner Portal'
+        : roleParam === 'admin'
+          ? 'Super Admin Console'
+          : null;
+
+  const portalSubtitle = isCustomerPortal
+    ? 'Sign in with mobile OTP or email to discover nearby shops & book live slots.'
+    : roleParam === 'owner'
+      ? 'Sign in or register your studio to manage bookings, team & live payouts.'
+      : roleParam === 'admin'
+        ? 'Platform governance, shop approvals, reconciliation & live analytics.'
+        : t.auth.subtitle;
+
+  return (
+    <div
+      onMouseMove={handlePageMouseMove}
+      onMouseLeave={() => setWaterCursor((prev) => ({ ...prev, active: false }))}
+      className={
+        isCustomerPortal
+          ? 'relative min-h-screen overflow-hidden bg-gradient-to-br from-white via-stone-50 to-amber-50/40 transition-colors duration-300 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/60'
+          : 'relative min-h-screen overflow-hidden bg-slate-100 transition-colors duration-300 dark:bg-slate-950'
+      }
+    >
+      {isCustomerPortal ? (
+        <>
+          {/* Larger animated drifting salon-tools pattern over clean pearl-champagne silk */}
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: "url('/images/customer-login-pattern.jpg')",
+              backgroundRepeat: 'repeat',
+              backgroundSize: '1120px auto',
+            }}
+            className="pattern-drift pointer-events-none absolute inset-0 opacity-30 mix-blend-multiply transition-opacity duration-500 dark:opacity-20 dark:invert dark:mix-blend-screen"
+          />
+          {/* Subtle pearl/champagne sheen (toned-down green) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/55 via-transparent to-stone-100/35 dark:from-slate-950/50 dark:via-transparent dark:to-slate-950/75"
+          />
+          <div
+            aria-hidden="true"
+            className="ambient-orb pointer-events-none -top-24 left-[20%] absolute h-96 w-96 rounded-full bg-amber-200/30 blur-3xl dark:bg-amber-400/10"
+          />
+          <div
+            aria-hidden="true"
+            className="ambient-orb-slow pointer-events-none -bottom-24 right-[15%] absolute h-96 w-96 rounded-full bg-teal-200/15 blur-3xl dark:bg-teal-400/10"
+          />
+          {/* Interactive watery liquid-glass cursor aura */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+            style={{
+              opacity: waterCursor.active ? 1 : 0,
+              background: `
+                radial-gradient(120px circle at ${waterCursor.x}% ${waterCursor.y}%, rgba(255, 255, 255, 0.55), rgba(56, 189, 248, 0.16) 45%, transparent 72%),
+                radial-gradient(280px circle at ${waterCursor.x}% ${waterCursor.y}%, rgba(20, 184, 166, 0.12), rgba(14, 165, 233, 0.08) 45%, transparent 75%)
+              `,
+              backdropFilter: 'blur(0.5px)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-gradient-to-br from-white/35 via-sky-200/15 to-teal-200/15 shadow-[0_0_32px_rgba(56,189,248,0.22),inset_0_2px_10px_rgba(255,255,255,0.7)] backdrop-blur-[2px] transition-all duration-150 ease-out dark:border-teal-200/30 dark:from-teal-300/15 dark:via-sky-300/10 dark:to-transparent"
+            style={{
+              left: `${waterCursor.x}%`,
+              top: `${waterCursor.y}%`,
+              opacity: waterCursor.active ? 1 : 0,
+              transform: `translate(-50%, -50%) scale(${waterCursor.active ? 1 : 0.6})`,
+            }}
+          />
+        </>
+      ) : (
+        <>
+          {/* Role-matched luxury salon & spa photography */}
+          <img
+            src={bgImageSrc}
+            alt=""
+            aria-hidden="true"
+            fetchPriority="high"
+            className="pointer-events-none absolute inset-0 h-full w-full scale-[1.02] object-cover object-center brightness-[1.03] contrast-[1.04] saturate-[1.05] transition-[filter] duration-500 dark:brightness-[0.42] dark:contrast-[1.12] dark:saturate-[1.1]"
+          />
+
+          {/* Dual-mode luminous glass veil */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/55 via-white/35 to-white/65 transition-colors duration-500 dark:from-slate-950/65 dark:via-slate-950/45 dark:to-slate-950/75"
+          />
+        </>
+      )}
 
       {/* Ambient floating glow orbs */}
       <div
@@ -376,19 +488,21 @@ function LoginForm() {
 
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 pb-12 pt-24">
           <div className="space-y-2 text-center">
-            {isCustomerPortal && (
+            {portalBadge && (
               <div className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3.5 py-1 text-xs font-semibold text-teal-800 shadow-sm backdrop-blur-xl dark:border-teal-300/35 dark:bg-slate-950/60 dark:text-teal-200">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Customer Sign In</span>
+                {roleParam === 'admin' ? (
+                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{portalBadge}</span>
               </div>
             )}
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 [text-shadow:0_0_24px_rgba(255,255,255,0.95),0_2px_8px_rgba(255,255,255,0.85)] dark:text-white dark:[text-shadow:0_4px_20px_rgba(0,0,0,0.8)]">
               {t.auth.title}
             </h1>
             <p className="mx-auto max-w-sm rounded-xl border border-white/60 bg-white/60 px-3.5 py-1.5 text-sm font-medium text-slate-800 backdrop-blur-md dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-200">
-              {isCustomerPortal
-                ? 'Sign in with mobile OTP or email to discover nearby shops & book live slots.'
-                : t.auth.subtitle}
+              {portalSubtitle}
             </p>
           </div>
 
@@ -404,12 +518,17 @@ function LoginForm() {
             </div>
           )}
 
-          {/* Glossy interactive glass card */}
+          {/* Glossy interactive 3D glass card */}
           <div
             ref={cardRef}
             onMouseMove={handleCardMove}
-            onMouseLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
-            className="relative overflow-hidden rounded-3xl border border-white/85 bg-white/75 p-6 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-all duration-300 dark:border-white/20 dark:bg-slate-900/60 dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.3)]"
+            onMouseLeave={() => setSpot((prev) => ({ ...prev, rx: 0, ry: 0, active: false }))}
+            style={{
+              transform: spot.active
+                ? `perspective(1100px) rotateX(${spot.rx.toFixed(2)}deg) rotateY(${spot.ry.toFixed(2)}deg)`
+                : 'perspective(1100px) rotateX(0deg) rotateY(0deg)',
+            }}
+            className="relative overflow-hidden rounded-3xl border border-white/85 bg-white/75 p-6 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl transition-all duration-200 will-change-transform dark:border-white/20 dark:bg-slate-900/60 dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.3)]"
           >
             {/* Specular top glass sheen */}
             <div
