@@ -39,3 +39,4 @@ create policy "booking_items_select" on public.booking_items for select to authe
         )
     )
   );
+

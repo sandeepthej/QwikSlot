@@ -16,6 +16,9 @@ export type WalkinPriorityMode = (typeof WALKIN_PRIORITY_MODES)[number];
 export const SHOP_CATEGORIES = ['barber', 'salon', 'spa', 'boutique', 'other'] as const;
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
 
+export const SHOP_AUDIENCES = ['men', 'women', 'unisex'] as const;
+export type ShopAudience = (typeof SHOP_AUDIENCES)[number];
+
 export const WEEKDAY_LABELS = [
   'Sunday',
   'Monday',
@@ -77,6 +80,7 @@ export const shopCreateSchema = z.object({
     .min(2)
     .max(60),
   category: z.enum(SHOP_CATEGORIES).default('salon'),
+  audience: z.enum(SHOP_AUDIENCES).default('unisex'),
   description: z.string().trim().max(500).default(''),
   phone: z.string().trim().min(8).max(20),
   addressLine: z.string().trim().min(3, 'Address is required').max(200),

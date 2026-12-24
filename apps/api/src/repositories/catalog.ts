@@ -312,6 +312,7 @@ export function createSupabaseCatalogRepository(supabase: SupabaseClient): Catal
         slug: input.slug,
         name: input.name,
         category: input.category,
+        audience: input.audience ?? 'unisex',
         description: input.description,
         phone: input.phone,
         address_line: input.addressLine,

@@ -39,6 +39,7 @@ export function createBookingsRouter(deps: {
       const lng = req.query.lng ? Number(req.query.lng) : null;
       const radiusKm = req.query.radiusKm ? Number(req.query.radiusKm) : 25;
       const category = typeof req.query.category === 'string' && req.query.category ? req.query.category : null;
+      const audience = typeof req.query.audience === 'string' && req.query.audience ? req.query.audience : null;
       const city = typeof req.query.city === 'string' && req.query.city ? req.query.city : null;
       const maxPricePaise = req.query.maxPricePaise ? Number(req.query.maxPricePaise) : null;
 
@@ -49,6 +50,7 @@ export function createBookingsRouter(deps: {
         p_category: category,
         p_city: city,
         p_max_price_paise: Number.isFinite(maxPricePaise) ? maxPricePaise : null,
+        p_audience: audience,
       });
       if (error) {
         next(error);

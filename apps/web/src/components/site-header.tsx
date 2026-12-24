@@ -135,7 +135,16 @@ export function SiteHeader({
           </Button>
 
           {effectiveUser ? (
-            <Button variant="outline" size="sm" onClick={handleSignOut}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              className={
+                isOverlay
+                  ? 'rounded-xl border-slate-900/15 bg-white/75 text-slate-900 backdrop-blur-md hover:bg-white dark:border-white/20 dark:bg-slate-900/60 dark:text-white dark:hover:bg-slate-900/80'
+                  : undefined
+              }
+            >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">{t.nav.signOut}</span>
             </Button>

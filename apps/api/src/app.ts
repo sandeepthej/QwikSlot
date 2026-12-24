@@ -362,6 +362,72 @@ export function createApp(deps: AppDependencies): Express {
     },
   );
 
+  // --- Customer email/password self-signup (strictly 'customer' role only) ---
+  const customerSignupSchema = z.object({
+    fullName: z.string().trim().max(120).optional(),
+    email: z.string().trim().email('Enter a valid email address'),
+    password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+  });
+
+  app.post(
+    '/api/v1/auth/customer/signup',
+    otpLimiter,
+    validateBody(customerSignupSchema),
+    async (req, res, next) => {
+      try {
+        if (!config.isSupabaseConfigured) {
+          res.status(503).json({
+            error: {
+              code: 'DB_NOT_CONFIGURED',
+              message: 'Supabase is not configured yet.',
+            },
+            requestId: req.requestId,
+          });
+          return;
+        }
+
+        const body = req.body as z.infer<typeof customerSignupSchema>;
+        const cleanName = body.fullName?.trim() || 'Customer';
+        const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+          email: body.email.toLowerCase(),
+          password: body.password,
+          email_confirm: true,
+          user_metadata: { full_name: cleanName },
+        });
+
+        if (createErr) {
+          const isDup = createErr.message.toLowerCase().includes('already');
+          res.status(isDup ? 409 : 400).json({
+            error: {
+              code: isDup ? 'EMAIL_EXISTS' : 'SIGNUP_FAILED',
+              message: isDup
+                ? 'An account with this email already exists. Please sign in instead.'
+                : createErr.message,
+            },
+            requestId: req.requestId,
+          });
+          return;
+        }
+
+        if (created.user?.id) {
+          await supabase
+            .from('profiles')
+            .update({ role: 'customer', full_name: cleanName })
+            .eq('id', created.user.id);
+        }
+
+        res.status(201).json({
+          created: true,
+          email: body.email.toLowerCase(),
+          role: 'customer',
+          redirectTo: ROLE_HOME_PATH.customer,
+        });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
   // --- Authenticated profile route ---
   app.get('/api/v1/me', apiLimiter, requireAuth, (req, res) => {
     const user = req.user!;

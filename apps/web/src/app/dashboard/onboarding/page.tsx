@@ -4,9 +4,11 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, MapPin, Search } from 'lucide-react';
 import {
+  SHOP_AUDIENCES,
   SHOP_CATEGORIES,
   WEEKDAY_LABELS,
   slugifyShopName,
+  type ShopAudience,
   type ShopCategory,
 } from '@slotsync/shared';
 import { LocationMap } from '@/components/location-map';
@@ -44,6 +46,7 @@ export default function OnboardingWizardPage() {
   const [name, setName] = React.useState('');
   const [slug, setSlug] = React.useState('');
   const [category, setCategory] = React.useState<ShopCategory>('barber');
+  const [audience, setAudience] = React.useState<ShopAudience>('unisex');
   const [phone, setPhone] = React.useState('');
   const [description, setDescription] = React.useState('');
 
@@ -164,6 +167,7 @@ export default function OnboardingWizardPage() {
         name,
         slug: slug || slugifyShopName(name),
         category,
+        audience,
         description,
         phone,
         addressLine,
@@ -282,7 +286,7 @@ export default function OnboardingWizardPage() {
                 <p className="mt-1 text-xs text-fg-muted">Public URL: /s/{slug || 'your-shop'}</p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="shop-category">Category</Label>
                   <select
@@ -294,6 +298,22 @@ export default function OnboardingWizardPage() {
                     {SHOP_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
                         {c.charAt(0).toUpperCase() + c.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <Label htmlFor="shop-audience">Serves</Label>
+                  <select
+                    id="shop-audience"
+                    value={audience}
+                    onChange={(e) => setAudience(e.target.value as ShopAudience)}
+                    className="tap-target w-full rounded-control border border-border bg-surface px-3 text-sm"
+                  >
+                    {SHOP_AUDIENCES.map((a) => (
+                      <option key={a} value={a}>
+                        {a.charAt(0).toUpperCase() + a.slice(1)}
                       </option>
                     ))}
                   </select>
