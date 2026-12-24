@@ -42,7 +42,7 @@ export class ResendEmailChannel implements NotificationChannel {
   ) {}
 
   async send(message: NotificationDispatchMessage) {
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = (await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
@@ -54,7 +54,7 @@ export class ResendEmailChannel implements NotificationChannel {
         subject: message.subject,
         text: message.body,
       }),
-    });
+    })) as unknown as { ok: boolean; status: number; json: () => Promise<{ id?: string }> };
     if (!res.ok) {
       throw new Error(`Resend API error: HTTP ${res.status}`);
     }
