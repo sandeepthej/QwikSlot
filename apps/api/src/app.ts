@@ -76,8 +76,12 @@ export function createApp(deps: AppDependencies): Express {
     ]);
   const app = express();
 
+  const invokeHelmet =
+    (helmet as unknown as { default?: () => express.RequestHandler }).default ??
+    (helmet as unknown as () => express.RequestHandler);
+
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(invokeHelmet());
   app.use(
     cors({
       origin(origin, callback) {
@@ -103,14 +107,22 @@ export function createApp(deps: AppDependencies): Express {
 
   app.use(requestContextMiddleware(logger));
 
-  const apiLimiter = rateLimit({
+  const invokeRateLimit =
+    (
+      rateLimit as unknown as {
+        default?: (opts: Record<string, unknown>) => express.RequestHandler;
+      }
+    ).default ??
+    (rateLimit as unknown as (opts: Record<string, unknown>) => express.RequestHandler);
+
+  const apiLimiter = invokeRateLimit({
     windowMs: 60_000,
     limit: 120,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
   });
 
-  const otpLimiter = rateLimit({
+  const otpLimiter = invokeRateLimit({
     windowMs: 60_000,
     limit: 10,
     standardHeaders: 'draft-7',
