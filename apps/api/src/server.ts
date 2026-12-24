@@ -1,3 +1,4 @@
+import express from 'express';
 import { Pool } from 'pg';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -76,6 +77,8 @@ const outbox = new NotificationOutbox([
   new InMemoryChannel('whatsapp_link'),
 ]);
 
+void express;
+
 const app = createApp({
   config,
   logger,
@@ -88,28 +91,32 @@ const app = createApp({
   pgPool,
 });
 
-const server = app.listen(config.API_PORT, () => {
-  logger.info('api_started', {
-    port: config.API_PORT,
-    env: config.NODE_ENV,
-    allowedOrigins: config.allowedOrigins,
-    supabaseConfigured: config.isSupabaseConfigured,
-    bookingStore: pgPool ? 'postgres' : 'in_memory',
-    otpProvider: otpProvider.name,
-    paymentGateway: isLiveRazorpay ? 'razorpay_live' : 'razorpay_test_mode',
-    emailAdapter: config.RESEND_API_KEY ? 'resend' : 'in_memory',
+if (!process.env.VERCEL) {
+  const server = app.listen(config.API_PORT, () => {
+    logger.info('api_started', {
+      port: config.API_PORT,
+      env: config.NODE_ENV,
+      allowedOrigins: config.allowedOrigins,
+      supabaseConfigured: config.isSupabaseConfigured,
+      bookingStore: pgPool ? 'postgres' : 'in_memory',
+      otpProvider: otpProvider.name,
+      paymentGateway: isLiveRazorpay ? 'razorpay_live' : 'razorpay_test_mode',
+      emailAdapter: config.RESEND_API_KEY ? 'resend' : 'in_memory',
+    });
   });
-});
 
-async function shutdown(signal: string) {
-  logger.info('api_shutting_down', { signal });
-  server.close(async () => {
-    if (pgPool) {
-      await pgPool.end().catch(() => {});
-    }
-    process.exit(0);
-  });
+  async function shutdown(signal: string) {
+    logger.info('api_shutting_down', { signal });
+    server.close(async () => {
+      if (pgPool) {
+        await pgPool.end().catch(() => {});
+      }
+      process.exit(0);
+    });
+  }
+
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
-process.on('SIGINT', () => void shutdown('SIGINT'));
-process.on('SIGTERM', () => void shutdown('SIGTERM'));
+export default app;
