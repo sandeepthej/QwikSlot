@@ -3,6 +3,6 @@
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @slotsync/shared build && pnpm --filter @slotsync/web build",
-  "outputDirectory": "apps/web/.next"
+  "outputDirectory": ".next"
 }
 
