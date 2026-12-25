@@ -69,6 +69,17 @@ interface AccountExperienceProps {
   bookings: AccountBookingItem[];
 }
 
+function getShopCoverImage(shop: { slug: string; category: string }): string {
+  if (shop.slug.includes('classic-cuts')) return '/images/hero-studio.jpg';
+  if (shop.slug.includes('glow-salon')) return '/images/customer-dashboard-bg.jpg';
+  if (shop.slug.includes('quick-trim')) return '/images/owner-luxe-bg.jpg';
+  if (shop.slug.includes('velvet-boutique')) return '/images/book-boutique-bg.webp';
+  if (shop.category === 'boutique') return '/images/book-boutique-bg.webp';
+  if (shop.category === 'spa') return '/images/admin-spa-bg.webp';
+  if (shop.category === 'barber') return '/images/hero-studio.jpg';
+  return '/images/customer-dashboard-bg.jpg';
+}
+
 const MENU_CATEGORIES = [
   { key: '', label: 'All' },
   { key: 'men', label: 'Men' },
@@ -553,14 +564,20 @@ export function AccountExperience({
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {recommendedShops.map((shop) => {
                     const isLiked = wishlist.some((item) => item.id === shop.id);
+                    const coverImage = getShopCoverImage(shop);
                     return (
                       <div
                         key={shop.id}
-                        className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition hover:border-teal-400/70 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                        className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition hover:border-teal-400/70 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                        <div>
+                          <div className="relative h-36 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                            <img
+                              src={coverImage}
+                              alt={shop.name}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 shadow-sm dark:bg-slate-900/90 dark:text-amber-300">
                               Recommended
                             </span>
                             <button
@@ -571,10 +588,10 @@ export function AccountExperience({
                                   ? `Remove ${shop.name} from wishlist`
                                   : `Save ${shop.name} to wishlist`
                               }
-                              className={`rounded-full p-1 transition ${
+                              className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm transition dark:bg-slate-900/90 ${
                                 isLiked
                                   ? 'text-rose-500'
-                                  : 'text-slate-400 hover:text-rose-500'
+                                  : 'text-slate-500 hover:text-rose-500 dark:text-slate-300'
                               }`}
                             >
                               <Heart
@@ -583,26 +600,31 @@ export function AccountExperience({
                               />
                             </button>
                           </div>
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {shop.name}
-                          </h3>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {shop.city} · <span className="capitalize">{shop.category}</span>
-                          </p>
-                          {typeof shop.min_price_paise === 'number' && (
-                            <p className="text-xs font-semibold text-slate-700 dark:text-teal-300">
-                              From {formatInrFromPaise(shop.min_price_paise)}
+
+                          <div className="space-y-1 p-4 pb-2">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                              {shop.name}
+                            </h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {shop.city} · <span className="capitalize">{shop.category}</span>
                             </p>
-                          )}
+                            {typeof shop.min_price_paise === 'number' && (
+                              <p className="text-xs font-semibold text-slate-700 dark:text-teal-300">
+                                From {formatInrFromPaise(shop.min_price_paise)}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <Link
-                          href={`/s/${shop.slug}/book`}
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-teal-600 hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-teal-500 dark:hover:text-slate-950"
-                        >
-                          Book slot
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
+                        <div className="p-4 pt-2">
+                          <Link
+                            href={`/s/${shop.slug}/book`}
+                            className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-teal-600 hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-teal-500 dark:hover:text-slate-950"
+                          >
+                            Book slot
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
                     );
                   })}
