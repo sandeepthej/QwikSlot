@@ -6,18 +6,20 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   CalendarDays,
   ChevronDown,
-  Crown,
-  Droplets,
   Flower2,
+  Heart,
   LogOut,
   MapPin,
   Moon,
   Scissors,
   Settings,
   Sparkles,
+  Store,
   Sun,
+  Trash2,
   User,
   X,
 } from 'lucide-react';
@@ -31,7 +33,13 @@ import { NearbyShopsExplorer } from '@/components/nearby-shops-explorer';
 import { useAppContext } from '@/components/providers';
 import { EmptyState } from '@/components/ui/feedback';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
-import { isSupabaseEnvConfigured } from '@/lib/utils';
+import { PUBLIC_API_URL, isSupabaseEnvConfigured } from '@/lib/utils';
+import {
+  readWishlist,
+  subscribeWishlist,
+  toggleWishlistShop,
+  type WishlistShop,
+} from '@/lib/wishlist';
 
 export interface AccountBookingItem {
   id: string;
@@ -43,6 +51,16 @@ export interface AccountBookingItem {
   shopSlug: string;
 }
 
+interface RecommendedShop {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  audience?: string;
+  city: string;
+  min_price_paise?: number | null;
+}
+
 interface AccountExperienceProps {
   userName: string;
   userEmail: string | null;
@@ -52,38 +70,35 @@ interface AccountExperienceProps {
 }
 
 const MENU_CATEGORIES = [
-  { key: '', label: 'All', subtitle: 'Every approved studio' },
-  { key: 'men', label: 'Men', subtitle: 'Barbers & grooming' },
-  { key: 'women', label: 'Women', subtitle: 'Salons, hair & beauty' },
+  { key: '', label: 'All' },
+  { key: 'men', label: 'Men' },
+  { key: 'women', label: 'Women' },
 ] as const;
 
-const SHOWCASE_PORTALS = [
+const CATEGORY_CARDS = [
   {
     key: 'men',
-    title: 'Men',
-    tagline: 'Precision fades, beard sculpting & executive grooming',
-    accent: 'from-sky-500/20 via-teal-500/15 to-emerald-500/20',
-    border: 'hover:border-sky-400/70 dark:hover:border-sky-300/60',
-    badge: 'border-sky-500/30 bg-sky-500/10 text-sky-800 dark:text-sky-200',
+    title: "Men's Grooming",
+    subtitle: 'Barbers, precision fades, beard styling & spa',
+    tag: 'Barber · Salon · Spa',
+    iconBg: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
     icon: Scissors,
   },
   {
     key: 'women',
-    title: 'Women',
-    tagline: 'Luxury hair couture, botanical facials, spa & bridal boutiques',
-    accent: 'from-pink-500/20 via-rose-400/15 to-amber-400/20',
-    border: 'hover:border-pink-400/70 dark:hover:border-pink-300/60',
-    badge: 'border-pink-500/30 bg-pink-500/10 text-pink-800 dark:text-pink-200',
+    title: "Women's Salon & Beauty",
+    subtitle: 'Hair couture, facials, bridal care & boutiques',
+    tag: 'Salon · Spa · Boutique',
+    iconBg: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
     icon: Flower2,
   },
   {
     key: '',
-    title: 'All Salons',
-    tagline: 'Browse every approved barber, salon, spa & studio near you',
-    accent: 'from-violet-500/20 via-teal-500/15 to-cyan-500/20',
-    border: 'hover:border-teal-400/70 dark:hover:border-teal-300/60',
-    badge: 'border-teal-500/30 bg-teal-500/10 text-teal-800 dark:text-teal-200',
-    icon: Crown,
+    title: 'All Approved Studios',
+    subtitle: 'Explore every salon, barber, spa & studio near you',
+    tag: 'Interactive Map · Live Slots',
+    iconBg: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300',
+    icon: Store,
   },
 ] as const;
 
@@ -101,10 +116,32 @@ export function AccountExperience({
   const [selectedAudience, setSelectedAudience] = React.useState<string>('');
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [profileOpen, setProfileOpen] = React.useState(false);
-  const [tilt, setTilt] = React.useState({ rx: 0, ry: 0 });
+  const [wishlistOpen, setWishlistOpen] = React.useState(false);
+  const [wishlist, setWishlist] = React.useState<WishlistShop[]>([]);
+  const [recommendedShops, setRecommendedShops] = React.useState<RecommendedShop[]>([]);
 
   const settingsRef = React.useRef<HTMLDivElement | null>(null);
   const bookingsSectionRef = React.useRef<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    setWishlist(readWishlist());
+    return subscribeWishlist(setWishlist);
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch(`${PUBLIC_API_URL}/api/v1/shops/nearby`)
+      .then((res) => res.json())
+      .then((json: { shops?: RecommendedShop[] }) => {
+        if (active && Array.isArray(json.shops)) {
+          setRecommendedShops(json.shops.slice(0, 4));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
@@ -120,14 +157,8 @@ export function AccountExperience({
     setSelectedAudience(audienceKey);
     setView('explore');
     setSettingsOpen(false);
+    setWishlistOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function handleStageMove(e: React.MouseEvent<HTMLDivElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -py * 14, ry: px * 16 });
   }
 
   async function handleSignOut() {
@@ -145,28 +176,28 @@ export function AccountExperience({
 
   return (
     <div className="relative flex min-h-screen flex-col">
-      {/* Top AJIO-inspired Menu Bar */}
-      <header className="sticky top-0 z-40 border-b border-white/60 bg-white/75 backdrop-blur-2xl transition-colors duration-300 dark:border-white/15 dark:bg-slate-950/75">
+      {/* Top Marketplace Menu Bar (AJIO / Swiggy / Flipkart style) */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Left: Brand Logo (returns to 3D Showcase) */}
+          {/* Left: Brand Logo */}
           <button
             type="button"
             onClick={() => {
               setView('showcase');
               setSettingsOpen(false);
             }}
-            className="tap-target inline-flex items-center gap-2.5 rounded-xl text-left font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-90 dark:text-white"
+            className="tap-target inline-flex items-center gap-2.5 rounded-xl text-left font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-85 dark:text-white"
           >
-            <span className="gloss-btn flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-700 text-white shadow-[0_6px_16px_-4px_rgba(15,118,110,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] dark:from-teal-300 dark:to-teal-600 dark:text-[#04211e]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm dark:bg-teal-500 dark:text-slate-950">
               <Scissors className="h-4 w-4" aria-hidden="true" />
             </span>
             <span className="text-lg">{t.appName}</span>
           </button>
 
-          {/* Center: Menu Bar Categories (ALL · MEN · WOMEN · UNISEX) */}
+          {/* Center: Menu Bar Categories (ALL · MEN · WOMEN) */}
           <nav
             aria-label="Category navigation"
-            className="hidden items-center gap-1 rounded-2xl border border-slate-900/10 bg-white/70 p-1 shadow-inner backdrop-blur-md md:flex dark:border-white/15 dark:bg-slate-900/70"
+            className="hidden items-center gap-1 md:flex"
           >
             {MENU_CATEGORIES.map((item) => {
               const isActive = view === 'explore' && selectedAudience === item.key;
@@ -175,19 +206,22 @@ export function AccountExperience({
                   key={item.label}
                   type="button"
                   onClick={() => enterCategory(item.key)}
-                  className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                  className={`relative rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
                     isActive
-                      ? 'gloss-btn bg-gradient-to-r from-teal-600 to-emerald-500 text-white shadow-sm dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]'
-                      : 'text-slate-700 hover:bg-slate-900/5 hover:text-slate-950 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white'
+                      ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
                   {item.label}
+                  {isActive && (
+                    <span className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-teal-600 dark:bg-teal-400" />
+                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right: Language, Theme, Settings (Our Profile + Sign out) */}
+          {/* Right: Language, Theme, Wishlist, Settings */}
           <div className="flex items-center gap-2">
             <label className="sr-only" htmlFor="account-locale-select">
               {t.common.language}
@@ -196,7 +230,7 @@ export function AccountExperience({
               id="account-locale-select"
               value={locale}
               onChange={(e) => setLocale(e.target.value as SupportedLocale)}
-              className="tap-target hidden rounded-xl border border-slate-900/15 bg-white/80 px-2.5 text-xs font-semibold text-slate-900 shadow-sm backdrop-blur-md transition hover:bg-white sm:block dark:border-white/20 dark:bg-slate-900/70 dark:text-white dark:hover:bg-slate-900 [&>option]:bg-white [&>option]:text-slate-900 dark:[&>option]:bg-slate-900 dark:[&>option]:text-white"
+              className="tap-target hidden rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:block dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               aria-label={t.common.language}
             >
               {SUPPORTED_LOCALES.map((loc) => (
@@ -210,12 +244,36 @@ export function AccountExperience({
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              className="tap-target inline-flex items-center justify-center rounded-xl border border-slate-900/15 bg-white/80 px-2.5 text-slate-900 shadow-sm backdrop-blur-md transition hover:bg-white dark:border-white/20 dark:bg-slate-900/70 dark:text-white dark:hover:bg-slate-900"
+              className="tap-target inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {theme === 'dark' ? (
                 <Sun className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            {/* Wishlist Button beside Settings */}
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsOpen(false);
+                setWishlistOpen(true);
+              }}
+              aria-label={`Wishlist (${wishlist.length} saved shops)`}
+              className="tap-target relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50/60 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/10 dark:hover:text-rose-300"
+            >
+              <Heart
+                className={`h-4 w-4 ${
+                  wishlist.length > 0 ? 'fill-rose-500 text-rose-500' : 'text-slate-500 dark:text-slate-400'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">Wishlist</span>
+              {wishlist.length > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">
+                  {wishlist.length}
+                </span>
               )}
             </button>
 
@@ -226,9 +284,9 @@ export function AccountExperience({
                 onClick={() => setSettingsOpen((prev) => !prev)}
                 aria-expanded={settingsOpen}
                 aria-haspopup="menu"
-                className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-slate-900/15 bg-white/85 px-3 text-xs font-semibold text-slate-900 shadow-sm backdrop-blur-md transition hover:bg-white dark:border-white/20 dark:bg-slate-900/75 dark:text-white dark:hover:bg-slate-900"
+                className="tap-target inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
-                <Settings className="h-4 w-4 text-teal-600 dark:text-teal-300" aria-hidden="true" />
+                <Settings className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
                 <span className="hidden sm:inline">Settings</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform duration-200 ${
@@ -242,9 +300,9 @@ export function AccountExperience({
                 <div
                   role="menu"
                   aria-label="Account settings"
-                  className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-white/80 bg-white/95 p-1.5 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.28)] backdrop-blur-2xl dark:border-white/20 dark:bg-slate-900/95 dark:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)]"
+                  className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
                 >
-                  <div className="border-b border-slate-900/10 px-3 py-2 dark:border-white/10">
+                  <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                     <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
                       {userName}
                     </p>
@@ -260,9 +318,9 @@ export function AccountExperience({
                       setSettingsOpen(false);
                       setProfileOpen(true);
                     }}
-                    className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-800 transition hover:bg-teal-500/10 hover:text-teal-800 dark:text-slate-100 dark:hover:bg-teal-400/15 dark:hover:text-teal-200"
+                    className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <User className="h-4 w-4 text-teal-600 dark:text-teal-300" aria-hidden="true" />
+                    <User className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
                     Our Profile
                   </button>
 
@@ -270,7 +328,7 @@ export function AccountExperience({
                     type="button"
                     role="menuitem"
                     onClick={handleSignOut}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-rose-700 transition hover:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/15"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     Sign out
@@ -282,7 +340,7 @@ export function AccountExperience({
         </div>
 
         {/* Mobile Category Bar */}
-        <div className="flex items-center justify-center gap-1.5 border-t border-slate-900/5 px-4 py-2 md:hidden dark:border-white/10">
+        <div className="flex items-center justify-center gap-2 border-t border-slate-100 px-4 py-2 md:hidden dark:border-slate-800">
           {MENU_CATEGORIES.map((item) => {
             const isActive = view === 'explore' && selectedAudience === item.key;
             return (
@@ -290,10 +348,10 @@ export function AccountExperience({
                 key={item.label}
                 type="button"
                 onClick={() => enterCategory(item.key)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition ${
                   isActive
-                    ? 'bg-teal-600 text-white dark:bg-teal-300 dark:text-[#04211e]'
-                    : 'bg-white/60 text-slate-700 dark:bg-slate-900/60 dark:text-slate-200'
+                    ? 'bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950'
+                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
                 }`}
               >
                 {item.label}
@@ -304,200 +362,255 @@ export function AccountExperience({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-7 sm:px-6">
         {view === 'showcase' ? (
-          <div className="space-y-10">
-            {/* Animated 3D Salon & Beauty Care Showcase Hero */}
-            <section
-              onMouseMove={handleStageMove}
-              onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-              className="relative overflow-hidden rounded-[2rem] border border-white/80 bg-white/65 p-6 shadow-[0_30px_80px_-20px_rgba(15,23,42,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-10 dark:border-white/20 dark:bg-slate-900/55 dark:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.65)]"
-            >
-              <div className="grid items-center gap-10 lg:grid-cols-12">
-                {/* Left Copy */}
-                <div className="space-y-5 lg:col-span-6">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-500/25 bg-teal-500/10 px-3.5 py-1 text-xs font-semibold text-teal-800 dark:border-teal-300/35 dark:bg-teal-400/15 dark:text-teal-200">
+          <div className="space-y-8">
+            {/* Clean Marketplace Welcome Banner (Swiggy / AJIO / Flipkart style) */}
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+                <div className="space-y-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Welcome back, {userName}
+                    Welcome, {userName}
                   </span>
-
-                  <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl dark:text-white">
-                    Salon &amp; Beauty Care,{' '}
-                    <span className="bg-gradient-to-r from-teal-600 via-emerald-500 to-cyan-600 bg-clip-text text-transparent dark:from-teal-300 dark:via-emerald-200 dark:to-cyan-300">
-                      Reimagined in 3D
-                    </span>
+                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+                    Book salons, barbers &amp; beauty studios near you
                   </h1>
-
-                  <p className="max-w-xl text-sm leading-relaxed text-slate-700 sm:text-base dark:text-slate-200">
-                    Choose <strong>All</strong>, <strong>Men</strong>, or <strong>Women</strong> from
-                    the menu bar above—or pick a studio experience below—to explore live maps,
-                    curated salons, and instant slot bookings.
+                  <p className="max-w-xl text-sm text-slate-600 dark:text-slate-300">
+                    Pick <strong>All</strong>, <strong>Men</strong>, or <strong>Women</strong> from
+                    the menu bar above—or choose a category below—to browse live maps, save your
+                    favorites to Wishlist, and book instant slots.
                   </p>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => enterCategory('')}
-                      className="gloss-btn tap-target inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-teal-600 via-emerald-500 to-teal-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_-8px_rgba(15,118,110,0.6)] transition-all hover:-translate-y-0.5 hover:from-teal-500 hover:to-cyan-500 dark:from-teal-300 dark:via-emerald-300 dark:to-cyan-300 dark:text-[#04211e]"
-                    >
-                      <span>Explore All Salons &amp; Map</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setProfileOpen(true)}
-                      className="tap-target inline-flex items-center gap-2 rounded-2xl border border-slate-900/15 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white dark:border-white/20 dark:bg-slate-950/60 dark:text-white dark:hover:bg-slate-900"
-                    >
-                      <CalendarDays className="h-4 w-4 text-teal-600 dark:text-teal-300" aria-hidden="true" />
-                      <span>My Bookings ({bookings.length})</span>
-                    </button>
-                  </div>
                 </div>
 
-                {/* Right Interactive 3D Animated Salon & Beauty Stage */}
-                <div className="relative flex min-h-[320px] items-center justify-center lg:col-span-6">
-                  <div
-                    className="relative flex h-72 w-72 items-center justify-center transition-transform duration-200 ease-out sm:h-80 sm:w-80"
-                    style={{
-                      transform: `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-                      transformStyle: 'preserve-3d',
-                    }}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => enterCategory('')}
+                    className="tap-target inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
                   >
-                    {/* Glowing 3D Floor Ring */}
-                    <div
-                      aria-hidden="true"
-                      className="animate-3d-ring absolute bottom-2 h-44 w-44 rounded-full border-2 border-teal-400/50 bg-gradient-to-tr from-teal-400/20 via-rose-300/20 to-amber-300/20 blur-[1px] dark:border-teal-300/45"
-                    />
-
-                    {/* Main Floating 3D Beauty Mirror Card */}
-                    <div className="animate-3d-hover relative flex h-56 w-48 flex-col items-center justify-center rounded-[2.25rem] border border-white/90 bg-gradient-to-br from-white/90 via-rose-50/70 to-teal-50/80 p-5 shadow-[0_30px_60px_-15px_rgba(15,118,110,0.38),inset_0_2px_4px_rgba(255,255,255,1)] backdrop-blur-xl dark:border-white/30 dark:from-slate-800/85 dark:via-slate-900/80 dark:to-teal-950/80 dark:shadow-[0_30px_60px_-15px_rgba(45,212,191,0.35)]">
-                      {/* Specular Sheen */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 rounded-[2.25rem] bg-gradient-to-tr from-transparent via-white/40 to-white/70 opacity-60 dark:via-white/5 dark:to-white/15"
-                      />
-
-                      {/* 3D Layered Mirror Emblem */}
-                      <div
-                        className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-teal-400/60 bg-gradient-to-br from-teal-500 via-emerald-400 to-cyan-500 text-white shadow-[0_16px_30px_-8px_rgba(15,118,110,0.65)] dark:from-teal-300 dark:via-emerald-300 dark:to-cyan-300 dark:text-[#04211e]"
-                        style={{ transform: 'translateZ(36px)' }}
-                      >
-                        <Sparkles className="h-10 w-10" aria-hidden="true" />
-                      </div>
-
-                      <div className="mt-4 text-center" style={{ transform: 'translateZ(24px)' }}>
-                        <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                          Luxury Care
-                        </p>
-                        <p className="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                          Hair · Skin · Grooming · Spa
-                        </p>
-                      </div>
-
-                      {/* Orbiting 3D Beauty Elements */}
-                      <div
-                        className="animate-3d-orbit absolute -right-6 -top-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/90 bg-white/90 text-rose-500 shadow-lg backdrop-blur-md dark:border-white/25 dark:bg-slate-800/90 dark:text-rose-300"
-                        aria-hidden="true"
-                      >
-                        <Flower2 className="h-6 w-6" />
-                      </div>
-
-                      <div
-                        className="animate-3d-orbit absolute -bottom-3 -left-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/90 bg-white/90 text-teal-600 shadow-lg backdrop-blur-md dark:border-white/25 dark:bg-slate-800/90 dark:text-teal-300"
-                        style={{ animationDelay: '-5s' }}
-                        aria-hidden="true"
-                      >
-                        <Scissors className="h-6 w-6" />
-                      </div>
-
-                      <div
-                        className="animate-3d-orbit absolute -left-8 top-12 flex h-10 w-10 items-center justify-center rounded-2xl border border-white/90 bg-white/90 text-amber-500 shadow-lg backdrop-blur-md dark:border-white/25 dark:bg-slate-800/90 dark:text-amber-300"
-                        style={{ animationDelay: '-9s' }}
-                        aria-hidden="true"
-                      >
-                        <Droplets className="h-5 w-5" />
-                      </div>
-                    </div>
-                  </div>
+                    <span>Explore All Shops</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen(true)}
+                    className="tap-target inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <CalendarDays className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                    <span>My Bookings ({bookings.length})</span>
+                  </button>
                 </div>
               </div>
             </section>
 
-            {/* 3D Interactive Category Portals (Men / Women / Unisex) */}
-            <section aria-label="Choose your grooming or beauty category" className="space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h2 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl dark:text-white">
-                    Step Inside Your Experience
-                  </h2>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    Select a category to open live salons, interactive maps, and instant bookings.
-                  </p>
-                </div>
+            {/* Clean Category Cards */}
+            <section aria-label="Browse by category" className="space-y-4">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+                  Browse by Category
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Select a section to view nearby shops, live map pins, and open slots.
+                </p>
               </div>
 
-              <div className="grid gap-5 md:grid-cols-3">
-                {SHOWCASE_PORTALS.map((portal) => {
-                  const Icon = portal.icon;
+              <div className="grid gap-4 md:grid-cols-3">
+                {CATEGORY_CARDS.map((card) => {
+                  const Icon = card.icon;
                   return (
                     <button
-                      key={portal.key}
+                      key={card.title}
                       type="button"
-                      onClick={() => enterCategory(portal.key)}
-                      className={`group relative flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border border-white/80 bg-white/75 p-6 text-left shadow-[0_20px_50px_-15px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_28px_60px_-15px_rgba(15,118,110,0.28)] dark:border-white/20 dark:bg-slate-900/60 ${portal.border}`}
+                      onClick={() => enterCategory(card.key)}
+                      className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-400/70 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-500/60"
                     >
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${portal.accent} opacity-60 transition-opacity group-hover:opacity-100`}
-                      />
-                      <div className="relative z-10 flex items-center justify-between">
+                      <div className="flex items-center justify-between">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wide ${portal.badge}`}
+                          className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.iconBg}`}
                         >
-                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                          {portal.title}
+                          <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-slate-800 shadow-sm transition-transform group-hover:translate-x-1 dark:bg-slate-950/70 dark:text-white">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:bg-teal-50 group-hover:text-teal-700 dark:bg-slate-800 dark:text-slate-300">
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </span>
                       </div>
 
-                      <div className="relative z-10 space-y-1.5">
-                        <h3 className="text-xl font-extrabold text-slate-950 dark:text-white">
-                          {portal.key === '' ? 'All Approved Studios' : `${portal.title}'s Studios`}
+                      <div className="space-y-1">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                          {card.title}
                         </h3>
-                        <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                          {portal.tagline}
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {card.subtitle}
                         </p>
                       </div>
+
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">
+                        {card.tag}
+                      </p>
                     </button>
                   );
                 })}
               </div>
             </section>
+
+            {/* Saved Wishlist Quick-Rebook Strip (if any) */}
+            {wishlist.length > 0 && (
+              <section aria-label="Your Wishlist" className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Heart className="h-4 w-4 fill-rose-500 text-rose-500" aria-hidden="true" />
+                    <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                      Your Saved Shops
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setWishlistOpen(true)}
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                  >
+                    View all ({wishlist.length})
+                  </button>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {wishlist.slice(0, 3).map((shop) => (
+                    <div
+                      key={shop.id}
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">
+                            {shop.name}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {shop.city} · <span className="capitalize">{shop.category}</span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setWishlist(toggleWishlistShop(shop))}
+                          aria-label={`Remove ${shop.name} from wishlist`}
+                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                        >
+                          <Heart className="h-4 w-4 fill-current" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <Link
+                        href={`/s/${shop.slug}/book`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
+                      >
+                        Book again
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Promoted / Recommended Shops Strip */}
+            {recommendedShops.length > 0 && (
+              <section aria-label="Recommended studios" className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Award className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                    <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                      Recommended Near You
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => enterCategory('')}
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                  >
+                    See all on map
+                  </button>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {recommendedShops.map((shop) => {
+                    const isLiked = wishlist.some((item) => item.id === shop.id);
+                    return (
+                      <div
+                        key={shop.id}
+                        className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition hover:border-teal-400/70 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                              Recommended
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setWishlist(toggleWishlistShop(shop))}
+                              aria-label={
+                                isLiked
+                                  ? `Remove ${shop.name} from wishlist`
+                                  : `Save ${shop.name} to wishlist`
+                              }
+                              className={`rounded-full p-1 transition ${
+                                isLiked
+                                  ? 'text-rose-500'
+                                  : 'text-slate-400 hover:text-rose-500'
+                              }`}
+                            >
+                              <Heart
+                                className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                            {shop.name}
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {shop.city} · <span className="capitalize">{shop.category}</span>
+                          </p>
+                          {typeof shop.min_price_paise === 'number' && (
+                            <p className="text-xs font-semibold text-slate-700 dark:text-teal-300">
+                              From {formatInrFromPaise(shop.min_price_paise)}
+                            </p>
+                          )}
+                        </div>
+
+                        <Link
+                          href={`/s/${shop.slug}/book`}
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-teal-600 hover:text-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-teal-500 dark:hover:text-slate-950"
+                        >
+                          Book slot
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {/* Inside View Context Header */}
-            <header className="relative overflow-hidden rounded-3xl border border-white/80 bg-white/75 p-5 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:p-6 dark:border-white/20 dark:bg-slate-900/55">
+            <header className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <button
                     type="button"
                     onClick={() => setView('showcase')}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white/80 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-white dark:border-white/20 dark:bg-slate-950/60 dark:text-slate-200 dark:hover:bg-slate-900"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    Back to Showcase
+                    Back to Home
                   </button>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
                     {activeCategoryLabel === 'All'
                       ? 'All Approved Salons & Studios'
                       : `${activeCategoryLabel}'s Salons & Studios`}
                   </h1>
-                  <p className="text-sm text-slate-700 dark:text-slate-200">
-                    Explore nearby shops on the live map, compare services, and book your slot.
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    Explore nearby shops on the live map, save favorites to your Wishlist, and book
+                    your slot.
                   </p>
                 </div>
 
@@ -506,7 +619,7 @@ export function AccountExperience({
                   onClick={() =>
                     bookingsSectionRef.current?.scrollIntoView({ behavior: 'smooth' })
                   }
-                  className="rounded-2xl border border-white/80 bg-white/85 px-4 py-2.5 text-center shadow-sm backdrop-blur-md transition hover:bg-white dark:border-white/15 dark:bg-slate-950/60 dark:hover:bg-slate-900"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     My Bookings
@@ -524,17 +637,17 @@ export function AccountExperience({
               onAudienceChange={setSelectedAudience}
             />
 
-            {/* My Bookings Glass Card */}
+            {/* My Bookings Card */}
             <section
               ref={bookingsSectionRef}
               aria-label="My Bookings"
-              className="relative overflow-hidden rounded-3xl border border-white/80 bg-white/75 p-6 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl dark:border-white/20 dark:bg-slate-900/55 dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.6)]"
+              className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="mb-4">
                 <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
                   My Bookings
                 </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Your upcoming and past appointments with manage links and receipts.
                 </p>
               </div>
@@ -550,24 +663,24 @@ export function AccountExperience({
                   {bookings.map((booking) => (
                     <div
                       key={booking.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/75 bg-white/70 px-4 py-3 text-sm shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white dark:border-white/15 dark:bg-slate-950/50 dark:hover:bg-slate-900/80"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/60 dark:hover:bg-slate-800/70"
                     >
                       <div>
                         <p className="font-semibold text-slate-900 dark:text-white">
                           {booking.shopName} · <code>{booking.booking_code}</code>
                         </p>
-                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
                           {new Date(booking.starts_at).toLocaleString('en-IN')} ·{' '}
                           {formatInrFromPaise(booking.total_price_paise)}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="rounded-full border border-teal-500/25 bg-teal-500/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-teal-800 dark:border-teal-300/30 dark:text-teal-200">
+                        <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold capitalize text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
                           {booking.status.replace('_', ' ')}
                         </span>
                         <Link
                           href={`/b/${booking.booking_code}`}
-                          className="gloss-btn rounded-xl bg-gradient-to-r from-teal-600 to-emerald-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]"
+                          className="rounded-xl bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
                         >
                           Manage
                         </Link>
@@ -581,32 +694,127 @@ export function AccountExperience({
         )}
       </main>
 
+      {/* Wishlist Modal */}
+      {wishlistOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wishlist-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+        >
+          <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setWishlistOpen(false)}
+              aria-label="Close wishlist"
+              className="absolute right-4 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-300">
+                <Heart className="h-5 w-5 fill-current" aria-hidden="true" />
+              </div>
+              <div>
+                <h2
+                  id="wishlist-modal-title"
+                  className="text-lg font-bold text-slate-900 dark:text-white"
+                >
+                  My Wishlist ({wishlist.length})
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Your liked salons &amp; studios for quick booking next time.
+                </p>
+              </div>
+            </div>
+
+            {wishlist.length === 0 ? (
+              <div className="mt-6 rounded-xl border border-dashed border-slate-200 p-6 text-center dark:border-slate-700">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                  No saved shops yet
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Tap the heart icon on any salon card to save it here.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => enterCategory('')}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
+                >
+                  Browse Shops
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <div className="mt-5 max-h-80 space-y-2.5 overflow-y-auto pr-1">
+                {wishlist.map((shop) => (
+                  <div
+                    key={shop.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/60"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">
+                        {shop.name}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {shop.city} · <span className="capitalize">{shop.category}</span>
+                        {typeof shop.min_price_paise === 'number'
+                          ? ` · From ${formatInrFromPaise(shop.min_price_paise)}`
+                          : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/s/${shop.slug}/book`}
+                        onClick={() => setWishlistOpen(false)}
+                        className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
+                      >
+                        Book
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setWishlist(toggleWishlistShop(shop))}
+                        aria-label={`Remove ${shop.name} from wishlist`}
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:hover:bg-rose-500/10"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Our Profile Modal (opened from Settings -> Our Profile) */}
       {profileOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="our-profile-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
         >
-          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/80 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl dark:border-white/20 dark:bg-slate-900/95">
+          <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900">
             <button
               type="button"
               onClick={() => setProfileOpen(false)}
               aria-label="Close profile dialog"
-              className="absolute right-4 top-4 rounded-xl p-2 text-slate-500 transition hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              className="absolute right-4 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 text-white shadow-md dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]">
-                <User className="h-6 w-6" aria-hidden="true" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950">
+                <User className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <h2
                   id="our-profile-title"
-                  className="text-lg font-bold text-slate-950 dark:text-white"
+                  className="text-lg font-bold text-slate-900 dark:text-white"
                 >
                   Our Profile
                 </h2>
@@ -616,7 +824,7 @@ export function AccountExperience({
               </div>
             </div>
 
-            <dl className="mt-5 space-y-3 rounded-2xl border border-slate-900/10 bg-slate-50/80 p-4 text-sm dark:border-white/10 dark:bg-slate-950/60">
+            <dl className="mt-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500 dark:text-slate-400">Name</dt>
                 <dd className="font-semibold text-slate-900 dark:text-white">{userName}</dd>
@@ -652,7 +860,7 @@ export function AccountExperience({
                   setProfileOpen(false);
                   enterCategory('');
                 }}
-                className="gloss-btn flex-1 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]"
+                className="flex-1 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
               >
                 <span className="inline-flex items-center justify-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -662,7 +870,7 @@ export function AccountExperience({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 dark:text-rose-300"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
               >
                 Sign out
               </button>
@@ -673,4 +881,3 @@ export function AccountExperience({
     </div>
   );
 }
-
