@@ -157,6 +157,23 @@ export function NearbyShopsExplorer({
     onAudienceChange?.(next);
   }
   const [category, setCategory] = React.useState('');
+
+  const visibleCategories = React.useMemo(() => {
+    const base = SHOP_CATEGORIES.filter((c) => c !== 'other');
+    if (audience === 'men') {
+      return base.filter((c) => c !== 'boutique');
+    }
+    if (audience === 'women') {
+      return base.filter((c) => c !== 'barber');
+    }
+    return base;
+  }, [audience]);
+
+  React.useEffect(() => {
+    if (category && !visibleCategories.includes(category as (typeof visibleCategories)[number])) {
+      setCategory('');
+    }
+  }, [category, visibleCategories]);
   const [shops, setShops] = React.useState<NearbyShop[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [statusNote, setStatusNote] = React.useState<string | null>(null);
@@ -369,7 +386,7 @@ export function NearbyShopsExplorer({
               >
                 All types
               </button>
-              {SHOP_CATEGORIES.filter((c) => c !== 'other').map((c) => (
+              {visibleCategories.map((c) => (
                 <button
                   key={c}
                   type="button"

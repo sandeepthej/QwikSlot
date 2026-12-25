@@ -55,7 +55,6 @@ const MENU_CATEGORIES = [
   { key: '', label: 'All', subtitle: 'Every approved studio' },
   { key: 'men', label: 'Men', subtitle: 'Barbers & grooming' },
   { key: 'women', label: 'Women', subtitle: 'Salons, hair & beauty' },
-  { key: 'unisex', label: 'Unisex', subtitle: 'Modern studios & spas' },
 ] as const;
 
 const SHOWCASE_PORTALS = [
@@ -71,19 +70,19 @@ const SHOWCASE_PORTALS = [
   {
     key: 'women',
     title: 'Women',
-    tagline: 'Luxury hair couture, botanical facials & bridal care',
+    tagline: 'Luxury hair couture, botanical facials, spa & bridal boutiques',
     accent: 'from-pink-500/20 via-rose-400/15 to-amber-400/20',
     border: 'hover:border-pink-400/70 dark:hover:border-pink-300/60',
     badge: 'border-pink-500/30 bg-pink-500/10 text-pink-800 dark:text-pink-200',
     icon: Flower2,
   },
   {
-    key: 'unisex',
-    title: 'Unisex',
-    tagline: 'Contemporary styling lounges & holistic wellness spas',
+    key: '',
+    title: 'All Salons',
+    tagline: 'Browse every approved barber, salon, spa & studio near you',
     accent: 'from-violet-500/20 via-teal-500/15 to-cyan-500/20',
-    border: 'hover:border-violet-400/70 dark:hover:border-violet-300/60',
-    badge: 'border-violet-500/30 bg-violet-500/10 text-violet-800 dark:text-violet-200',
+    border: 'hover:border-teal-400/70 dark:hover:border-teal-300/60',
+    badge: 'border-teal-500/30 bg-teal-500/10 text-teal-800 dark:text-teal-200',
     icon: Crown,
   },
 ] as const;
@@ -330,9 +329,9 @@ export function AccountExperience({
                   </h1>
 
                   <p className="max-w-xl text-sm leading-relaxed text-slate-700 sm:text-base dark:text-slate-200">
-                    Choose <strong>All</strong>, <strong>Men</strong>, <strong>Women</strong>, or{' '}
-                    <strong>Unisex</strong> from the menu bar above—or pick a studio experience
-                    below—to explore live maps, curated salons, and instant slot bookings.
+                    Choose <strong>All</strong>, <strong>Men</strong>, or <strong>Women</strong> from
+                    the menu bar above—or pick a studio experience below—to explore live maps,
+                    curated salons, and instant slot bookings.
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -466,7 +465,7 @@ export function AccountExperience({
 
                       <div className="relative z-10 space-y-1.5">
                         <h3 className="text-xl font-extrabold text-slate-950 dark:text-white">
-                          {portal.title}&apos;s Studios
+                          {portal.key === '' ? 'All Approved Studios' : `${portal.title}'s Studios`}
                         </h3>
                         <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
                           {portal.tagline}
