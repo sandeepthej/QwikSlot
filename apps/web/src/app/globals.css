@@ -106,6 +106,51 @@ body {
   }
 }
 
+@keyframes slotsync-3d-hover {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateX(6deg) rotateY(-8deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(1100px) rotateX(-4deg) rotateY(8deg) translateY(-12px);
+  }
+}
+
+@keyframes slotsync-3d-orbit {
+  0% {
+    transform: rotateY(0deg) translateZ(36px) rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(360deg) translateZ(36px) rotateY(-360deg);
+  }
+}
+
+@keyframes slotsync-3d-pulse-ring {
+  0%,
+  100% {
+    transform: rotateX(70deg) scale(0.95);
+    opacity: 0.45;
+  }
+  50% {
+    transform: rotateX(70deg) scale(1.08);
+    opacity: 0.85;
+  }
+}
+
+.animate-3d-hover {
+  animation: slotsync-3d-hover 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.animate-3d-orbit {
+  animation: slotsync-3d-orbit 14s linear infinite;
+  transform-style: preserve-3d;
+}
+
+.animate-3d-ring {
+  animation: slotsync-3d-pulse-ring 4.5s ease-in-out infinite;
+}
+
 .gloss-btn {
   position: relative;
   overflow: hidden;

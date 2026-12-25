@@ -133,10 +133,29 @@ function GlossyShopCard({ shop, index }: { shop: NearbyShop; index: number }) {
   );
 }
 
-export function NearbyShopsExplorer() {
+interface NearbyShopsExplorerProps {
+  selectedAudience?: string;
+  onAudienceChange?: (audience: string) => void;
+}
+
+export function NearbyShopsExplorer({
+  selectedAudience,
+  onAudienceChange,
+}: NearbyShopsExplorerProps = {}) {
   const { t } = useAppContext();
   const [city, setCity] = React.useState('');
-  const [audience, setAudience] = React.useState('');
+  const [audience, setAudienceState] = React.useState(selectedAudience ?? '');
+
+  React.useEffect(() => {
+    if (selectedAudience !== undefined) {
+      setAudienceState(selectedAudience);
+    }
+  }, [selectedAudience]);
+
+  function setAudience(next: string) {
+    setAudienceState(next);
+    onAudienceChange?.(next);
+  }
   const [category, setCategory] = React.useState('');
   const [shops, setShops] = React.useState<NearbyShop[]>([]);
   const [loading, setLoading] = React.useState(false);
