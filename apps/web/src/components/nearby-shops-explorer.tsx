@@ -306,91 +306,107 @@ export function NearbyShopsExplorer({
             </Button>
           </form>
 
-          {/* Primary Audience Categories: All / Men / Women / Unisex */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by Men, Women, or Unisex">
-              <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                For
-              </span>
-              <button
-                type="button"
-                onClick={() => setAudience('')}
-                className={`tap-target rounded-xl px-4 text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                  audience === ''
-                    ? 'gloss-btn bg-gradient-to-r from-teal-600 to-emerald-500 text-white shadow-md dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]'
-                    : 'border border-slate-900/15 bg-white/75 text-slate-700 hover:bg-white dark:border-white/20 dark:bg-slate-950/55 dark:text-slate-200 dark:hover:bg-slate-900'
-                }`}
-              >
-                All
-              </button>
-              {SHOP_AUDIENCES.map((aud) => (
+          {/* Primary Audience Categories: hidden when controlled by the top menu bar */}
+          {selectedAudience === undefined && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by Men, Women, or Unisex">
+                <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  For
+                </span>
                 <button
-                  key={aud}
                   type="button"
-                  onClick={() => setAudience(aud)}
-                  className={`tap-target rounded-xl px-4 text-xs font-semibold capitalize transition-all duration-200 active:scale-95 ${
-                    audience === aud
+                  onClick={() => setAudience('')}
+                  className={`tap-target rounded-xl px-4 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                    audience === ''
                       ? 'gloss-btn bg-gradient-to-r from-teal-600 to-emerald-500 text-white shadow-md dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]'
                       : 'border border-slate-900/15 bg-white/75 text-slate-700 hover:bg-white dark:border-white/20 dark:bg-slate-950/55 dark:text-slate-200 dark:hover:bg-slate-900'
                   }`}
                 >
-                  {aud}
+                  All
                 </button>
-              ))}
-            </div>
+                {SHOP_AUDIENCES.map((aud) => (
+                  <button
+                    key={aud}
+                    type="button"
+                    onClick={() => setAudience(aud)}
+                    className={`tap-target rounded-xl px-4 text-xs font-semibold capitalize transition-all duration-200 active:scale-95 ${
+                      audience === aud
+                        ? 'gloss-btn bg-gradient-to-r from-teal-600 to-emerald-500 text-white shadow-md dark:from-teal-300 dark:to-emerald-300 dark:text-[#04211e]'
+                        : 'border border-slate-900/15 bg-white/75 text-slate-700 hover:bg-white dark:border-white/20 dark:bg-slate-950/55 dark:text-slate-200 dark:hover:bg-slate-900'
+                    }`}
+                  >
+                    {aud}
+                  </button>
+                ))}
+              </div>
 
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/75 px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm dark:border-white/15 dark:bg-slate-950/55 dark:text-slate-200">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75 dark:bg-teal-300" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600 dark:bg-teal-300" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/75 px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm dark:border-white/15 dark:bg-slate-950/55 dark:text-slate-200">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75 dark:bg-teal-300" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600 dark:bg-teal-300" />
+                </span>
+                {loading
+                  ? 'Searching...'
+                  : `${shops.length} ${shops.length === 1 ? 'shop' : 'shops'} ready`}
               </span>
-              {loading
-                ? 'Searching...'
-                : `${shops.length} ${shops.length === 1 ? 'shop' : 'shops'} ready`}
-            </span>
-          </div>
+            </div>
+          )}
 
           {/* Secondary Shop Type Filters */}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by shop type">
-            <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Type
-            </span>
-            <button
-              type="button"
-              onClick={() => setCategory('')}
-              className={`tap-target rounded-xl px-3.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                category === ''
-                  ? 'border border-teal-500/40 bg-teal-500/15 text-teal-800 dark:border-teal-300/40 dark:bg-teal-400/20 dark:text-teal-200'
-                  : 'border border-slate-900/15 bg-white/75 text-slate-700 hover:bg-white dark:border-white/20 dark:bg-slate-950/55 dark:text-slate-200 dark:hover:bg-slate-900'
-              }`}
-            >
-              All types
-            </button>
-            {SHOP_CATEGORIES.filter((c) => c !== 'other').map((c) => (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by shop type">
+              <span className="mr-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Type
+              </span>
               <button
-                key={c}
                 type="button"
-                onClick={() => setCategory(c)}
-                className={`tap-target rounded-xl px-3.5 text-xs font-semibold capitalize transition-all duration-200 active:scale-95 ${
-                  category === c
+                onClick={() => setCategory('')}
+                className={`tap-target rounded-xl px-3.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                  category === ''
                     ? 'border border-teal-500/40 bg-teal-500/15 text-teal-800 dark:border-teal-300/40 dark:bg-teal-400/20 dark:text-teal-200'
                     : 'border border-slate-900/15 bg-white/75 text-slate-700 hover:bg-white dark:border-white/20 dark:bg-slate-950/55 dark:text-slate-200 dark:hover:bg-slate-900'
                 }`}
               >
-                {c}
+                All types
               </button>
-            ))}
-            {coords && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setCoords(null);
-                  void searchShops(null);
-                }}
-              >
-                Clear map pin
-              </Button>
+              {SHOP_CATEGORIES.filter((c) => c !== 'other').map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategory(c)}
+                  className={`tap-target rounded-xl px-3.5 text-xs font-semibold capitalize transition-all duration-200 active:scale-95 ${
+                    category === c
+                      ? 'border border-teal-500/40 bg-teal-500/15 text-teal-800 dark:border-teal-300/40 dark:bg-teal-400/20 dark:text-teal-200'
+                      : 'border border-slate-900/15 bg-white/75 text-slate-700 hover:bg-white dark:border-white/20 dark:bg-slate-950/55 dark:text-slate-200 dark:hover:bg-slate-900'
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+              {coords && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setCoords(null);
+                    void searchShops(null);
+                  }}
+                >
+                  Clear map pin
+                </Button>
+              )}
+            </div>
+
+            {selectedAudience !== undefined && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/75 px-3 py-1 text-xs font-semibold text-slate-800 shadow-sm dark:border-white/15 dark:bg-slate-950/55 dark:text-slate-200">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75 dark:bg-teal-300" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600 dark:bg-teal-300" />
+                </span>
+                {loading
+                  ? 'Searching...'
+                  : `${shops.length} ${shops.length === 1 ? 'shop' : 'shops'} ready`}
+              </span>
             )}
           </div>
 
