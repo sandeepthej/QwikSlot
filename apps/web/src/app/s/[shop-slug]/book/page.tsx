@@ -77,13 +77,6 @@ async function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-function getStepBackground(step: number): string {
-  if (step <= 2) return '/images/book-boutique-bg.webp';
-  if (step === 3) return '/images/customer-dashboard-bg.jpg';
-  if (step === 4) return '/images/customer-login-bg.jpg';
-  return '/images/book-flatlay-bg.webp';
-}
-
 const STEP_LABELS = [
   { id: 1, label: 'Services' },
   { id: 2, label: 'Staff' },
@@ -120,7 +113,6 @@ export default function BookingWizardPage() {
   const [otpDevHint, setOtpDevHint] = React.useState<string | null>(null);
   const [otpVerified, setOtpVerified] = React.useState(false);
   const [consentAccepted, setConsentAccepted] = React.useState(false);
-  const [paymentChoice, setPaymentChoice] = React.useState<'razorpay' | 'pay_at_shop'>('razorpay');
 
   const [receipt, setReceipt] = React.useState<ConfirmedReceipt | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -313,124 +305,98 @@ export default function BookingWizardPage() {
       const held = holdJson.booking;
       const resolvedManageUrl = holdJson.manageUrl ?? `/b/${held.bookingCode}`;
 
-      if (paymentChoice === 'razorpay') {
-        const orderRes = await fetch(`${PUBLIC_API_URL}/api/v1/payments/orders`, {
+      const orderRes = await fetch(`${PUBLIC_API_URL}/api/v1/payments/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId: held.id,
+          shopId: shopId || undefined,
+          paymentMode: 'full_prepayment',
+        }),
+      });
+      const orderJson = (await orderRes.json()) as {
+        error?: { message: string };
+        order?: { orderId: string; amountPaise: number; currency: 'INR' };
+        keyId?: string | null;
+        mode?: 'live' | 'test';
+      };
+      if (!orderRes.ok || !orderJson.order) {
+        setError(orderJson.error?.message ?? 'Could not create Razorpay payment order.');
+        return;
+      }
+
+      const verifyAndFinish = async (payload: {
+        razorpayOrderId: string;
+        razorpayPaymentId: string;
+        razorpaySignature: string;
+      }) => {
+        const verRes = await fetch(`${PUBLIC_API_URL}/api/v1/payments/verify`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             bookingId: held.id,
-            shopId: shopId || undefined,
-            paymentMode: 'full_prepayment',
+            ...payload,
           }),
         });
-        const orderJson = (await orderRes.json()) as {
-          error?: { message: string };
-          order?: { orderId: string; amountPaise: number; currency: 'INR' };
-          keyId?: string | null;
-          mode?: 'live' | 'test';
-        };
-        if (!orderRes.ok || !orderJson.order) {
-          setError(orderJson.error?.message ?? 'Could not create Razorpay payment order.');
+        const verJson = (await verRes.json()) as { error?: { message: string } };
+        if (!verRes.ok) {
+          setError(verJson.error?.message ?? 'Payment verification failed.');
           return;
         }
-
-        const verifyAndFinish = async (payload: {
-          razorpayOrderId: string;
-          razorpayPaymentId: string;
-          razorpaySignature: string;
-        }) => {
-          const verRes = await fetch(`${PUBLIC_API_URL}/api/v1/payments/verify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              bookingId: held.id,
-              ...payload,
-            }),
-          });
-          const verJson = (await verRes.json()) as { error?: { message: string } };
-          if (!verRes.ok) {
-            setError(verJson.error?.message ?? 'Payment verification failed.');
-            return;
-          }
-          setReceipt({
-            bookingCode: held.bookingCode,
-            shopName: held.shopName,
-            startsAt: held.startsAt,
-            endsAt: held.endsAt,
-            totalPricePaise: held.totalPricePaise,
-            totalDurationMinutes: held.totalDurationMinutes,
-            status: 'confirmed',
-            paymentStatus: 'paid',
-            manageUrl: resolvedManageUrl,
-          });
-          setStep(7);
-        };
-
-        if (orderJson.mode === 'live' && orderJson.keyId) {
-          const loaded = await loadRazorpayScript();
-          if (!loaded || !window.Razorpay) {
-            setError('Could not load Razorpay Checkout. Please check your internet connection.');
-            return;
-          }
-          const rzp = new window.Razorpay({
-            key: orderJson.keyId,
-            amount: orderJson.order.amountPaise,
-            currency: orderJson.order.currency,
-            name: shopName,
-            description: totals.summary || `Booking ${held.bookingCode}`,
-            order_id: orderJson.order.orderId,
-            prefill: { name: customerName, contact: customerPhone },
-            theme: { color: '#0f766e' },
-            modal: {
-              ondismiss: () =>
-                setError('Payment cancelled before completion. Your hold will expire automatically.'),
-            },
-            handler: (response: {
-              razorpay_order_id: string;
-              razorpay_payment_id: string;
-              razorpay_signature: string;
-            }) => {
-              void verifyAndFinish({
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              });
-            },
-          });
-          rzp.open();
-          return;
-        }
-
-        await verifyAndFinish({
-          razorpayOrderId: orderJson.order.orderId,
-          razorpayPaymentId: `pay_test_${Date.now()}`,
-          razorpaySignature: 'test_mode_signature',
+        setReceipt({
+          bookingCode: held.bookingCode,
+          shopName: held.shopName,
+          startsAt: held.startsAt,
+          endsAt: held.endsAt,
+          totalPricePaise: held.totalPricePaise,
+          totalDurationMinutes: held.totalDurationMinutes,
+          status: 'confirmed',
+          paymentStatus: 'paid',
+          manageUrl: resolvedManageUrl,
         });
+        setStep(7);
+      };
+
+      if (orderJson.mode === 'live' && orderJson.keyId) {
+        const loaded = await loadRazorpayScript();
+        if (!loaded || !window.Razorpay) {
+          setError('Could not load Razorpay Checkout. Please check your internet connection.');
+          return;
+        }
+        const rzp = new window.Razorpay({
+          key: orderJson.keyId,
+          amount: orderJson.order.amountPaise,
+          currency: orderJson.order.currency,
+          name: shopName,
+          description: totals.summary || `Booking ${held.bookingCode}`,
+          order_id: orderJson.order.orderId,
+          prefill: { name: customerName, contact: customerPhone },
+          theme: { color: '#0f766e' },
+          modal: {
+            ondismiss: () =>
+              setError('Payment cancelled before completion. Your hold will expire automatically.'),
+          },
+          handler: (response: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            void verifyAndFinish({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+          },
+        });
+        rzp.open();
         return;
       }
 
-      const confirmRes = await fetch(`${PUBLIC_API_URL}/api/v1/bookings/${held.id}/confirm`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ otpVerified: true }),
+      await verifyAndFinish({
+        razorpayOrderId: orderJson.order.orderId,
+        razorpayPaymentId: `pay_test_${Date.now()}`,
+        razorpaySignature: 'test_mode_signature',
       });
-      if (!confirmRes.ok) {
-        setError('Could not confirm booking hold. Please try again.');
-        return;
-      }
-
-      setReceipt({
-        bookingCode: held.bookingCode,
-        shopName: held.shopName,
-        startsAt: held.startsAt,
-        endsAt: held.endsAt,
-        totalPricePaise: held.totalPricePaise,
-        totalDurationMinutes: held.totalDurationMinutes,
-        status: 'confirmed',
-        paymentStatus: 'unpaid',
-        manageUrl: resolvedManageUrl,
-      });
-      setStep(7);
     } catch {
       setError('Unable to complete booking right now.');
     } finally {
@@ -478,46 +444,19 @@ export default function BookingWizardPage() {
     return groups;
   }, [slots, timezone]);
 
-  const bgUrl = getStepBackground(step);
   const progressPct = step === 7 ? 100 : Math.min(100, Math.round((step / 6) * 100));
 
   const glassInputClass =
-    'rounded-2xl border-slate-900/15 bg-white/85 text-slate-900 shadow-inner backdrop-blur-md focus:border-teal-600 dark:border-white/20 dark:bg-slate-950/60 dark:text-white dark:focus:border-teal-300';
+    'rounded-xl border-slate-200 bg-white text-slate-900 focus:border-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-teal-400';
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-100 transition-colors duration-300 dark:bg-slate-950">
-      {/* Dynamic step-matched full-bleed background */}
-      <img
-        key={bgUrl}
-        src={bgUrl}
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-        className="pointer-events-none fixed inset-0 h-full w-full scale-[1.02] object-cover object-center brightness-[1.02] contrast-[1.03] saturate-[1.05] transition-all duration-700 dark:brightness-[0.38] dark:contrast-[1.12] dark:saturate-[1.1]"
-      />
+    <div className="min-h-screen bg-[#f5f6f8] text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader area="account" />
 
-      {/* Dual-mode luminous veil */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-white/55 via-white/35 to-white/65 transition-colors duration-500 dark:from-slate-950/65 dark:via-slate-950/45 dark:to-slate-950/75"
-      />
-
-      {/* Soft ambient floating glow orbs */}
-      <div
-        aria-hidden="true"
-        className="ambient-orb pointer-events-none fixed -top-20 left-[12%] h-72 w-72 rounded-full bg-teal-300/30 blur-3xl dark:bg-teal-400/20"
-      />
-      <div
-        aria-hidden="true"
-        className="ambient-orb-slow pointer-events-none fixed -bottom-24 right-[10%] h-80 w-80 rounded-full bg-emerald-300/25 blur-3xl dark:bg-cyan-400/15"
-      />
-
-      <div className="relative z-10 flex min-h-screen flex-col">
-        <SiteHeader area="account" variant="overlay" />
-
-        <main className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-14 pt-24 sm:px-6">
-          {/* Header & Animated Progress Track */}
-          <header className="relative overflow-hidden rounded-3xl border border-white/80 bg-white/75 p-5 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl dark:border-white/20 dark:bg-slate-900/55">
+        <main className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-14 pt-8 sm:px-6">
+          {/* Header & Progress Track */}
+          <header className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">
@@ -925,39 +864,17 @@ export default function BookingWizardPage() {
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                      Review &amp; Payment
+                      Review &amp; Online Payment
                     </h2>
                     <p className="text-sm text-slate-600 dark:text-slate-300">
-                      Choose how you want to confirm your appointment.
+                      Complete online payment via Razorpay to confirm your slot.
                     </p>
                   </div>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentChoice('razorpay')}
-                      className={`tap-target flex items-center gap-2.5 rounded-2xl border px-4 py-3.5 text-left text-sm font-semibold transition-all duration-200 ${
-                        paymentChoice === 'razorpay'
-                          ? 'border-teal-500 bg-teal-500/15 text-teal-800 shadow-md dark:border-teal-300 dark:bg-teal-400/20 dark:text-teal-200'
-                          : 'border-slate-900/10 bg-white/75 text-slate-800 dark:border-white/15 dark:bg-slate-950/50 dark:text-slate-200'
-                      }`}
-                    >
-                      <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Pay with Razorpay (UPI / Card)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentChoice('pay_at_shop')}
-                      className={`tap-target flex items-center gap-2.5 rounded-2xl border px-4 py-3.5 text-left text-sm font-semibold transition-all duration-200 ${
-                        paymentChoice === 'pay_at_shop'
-                          ? 'border-teal-500 bg-teal-500/15 text-teal-800 shadow-md dark:border-teal-300 dark:bg-teal-400/20 dark:text-teal-200'
-                          : 'border-slate-900/10 bg-white/75 text-slate-800 dark:border-white/15 dark:bg-slate-950/50 dark:text-slate-200'
-                      }`}
-                    >
-                      <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Pay at shop</span>
-                    </button>
+                  <div className="flex items-center gap-2.5 rounded-xl border border-teal-500/40 bg-teal-50 px-4 py-3.5 text-sm font-semibold text-teal-800 dark:border-teal-400/40 dark:bg-teal-500/15 dark:text-teal-200">
+                    <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Pay Online with Razorpay (UPI / Card / NetBanking)</span>
                   </div>
-                  <dl className="space-y-2 rounded-2xl border border-slate-900/10 bg-white/65 p-4 text-sm dark:border-white/15 dark:bg-slate-950/45">
+                  <dl className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm dark:border-slate-800 dark:bg-slate-950/60">
                     <div className="flex justify-between">
                       <dt className="text-slate-600 dark:text-slate-300">Services</dt>
                       <dd className="font-semibold text-slate-900 dark:text-white">
@@ -976,7 +893,7 @@ export default function BookingWizardPage() {
                         {selectedSlot.totalDurationMinutes} min
                       </dd>
                     </div>
-                    <div className="flex justify-between border-t border-slate-900/10 pt-2 dark:border-white/15">
+                    <div className="flex justify-between border-t border-slate-200 pt-2 dark:border-slate-800">
                       <dt className="font-bold text-slate-900 dark:text-white">Total</dt>
                       <dd className="text-base font-extrabold text-teal-700 dark:text-teal-300">
                         {formatInrFromPaise(selectedSlot.totalPricePaise)}
@@ -984,19 +901,17 @@ export default function BookingWizardPage() {
                     </div>
                   </dl>
                   <div className="flex justify-between pt-2">
-                    <Button variant="outline" onClick={() => setStep(4)} className="rounded-2xl">
+                    <Button variant="outline" onClick={() => setStep(4)} className="rounded-xl">
                       Back
                     </Button>
                     <Button
                       disabled={loading}
                       onClick={confirmBooking}
-                      className="rounded-2xl px-6"
+                      className="rounded-xl px-6"
                     >
                       {loading
                         ? 'Processing...'
-                        : paymentChoice === 'razorpay'
-                          ? `Pay ${formatInrFromPaise(selectedSlot.totalPricePaise)} & confirm`
-                          : 'Confirm booking'}
+                        : `Pay ${formatInrFromPaise(selectedSlot.totalPricePaise)} & confirm`}
                     </Button>
                   </div>
                 </div>
@@ -1022,8 +937,7 @@ export default function BookingWizardPage() {
                       {receipt.totalDurationMinutes} min
                     </p>
                     <p className="font-semibold text-slate-900 dark:text-white">
-                      {formatInrFromPaise(receipt.totalPricePaise)} (
-                      {receipt.paymentStatus === 'paid' ? 'Paid via Razorpay' : 'Pay at shop'})
+                      {formatInrFromPaise(receipt.totalPricePaise)} (Paid via Razorpay)
                     </p>
                   </div>
                   <div className="flex flex-col gap-2.5 sm:flex-row">

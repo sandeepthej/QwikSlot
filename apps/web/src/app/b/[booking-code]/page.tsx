@@ -132,43 +132,18 @@ function ManageBookingContent() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-teal-50/40 transition-colors duration-300 dark:bg-slate-950">
-      {/* Full-bleed illustrated framing artwork */}
-      <img
-        src="/images/manage-cancel-bg.webp"
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-        className="pointer-events-none fixed inset-0 h-full w-full object-cover object-center brightness-[1.02] contrast-[1.03] transition-[filter] duration-500 dark:brightness-[0.36] dark:contrast-[1.12]"
-      />
+    <div className="min-h-screen bg-[#f5f6f8] text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader area="account" />
 
-      {/* Soft dual-mode ambient scrim preserving side illustrations */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.72),rgba(255,255,255,0.18)_70%)] dark:bg-[radial-gradient(circle_at_50%_45%,rgba(15,23,42,0.58),rgba(2,6,23,0.72)_75%)]"
-      />
-
-      {/* Ambient floating glow orbs */}
-      <div
-        aria-hidden="true"
-        className="ambient-orb pointer-events-none fixed -top-20 left-[22%] h-72 w-72 rounded-full bg-teal-300/25 blur-3xl dark:bg-teal-400/20"
-      />
-      <div
-        aria-hidden="true"
-        className="ambient-orb-slow pointer-events-none fixed -bottom-24 right-[20%] h-80 w-80 rounded-full bg-rose-300/20 blur-3xl dark:bg-rose-400/15"
-      />
-
-      <div className="relative z-10 flex min-h-screen flex-col">
-        <SiteHeader area="account" variant="overlay" />
-
-        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center space-y-5 px-4 pb-12 pt-24 sm:px-6">
+        <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center space-y-5 px-4 pb-12 pt-8 sm:px-6">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-3 py-0.5 text-xs font-semibold uppercase tracking-wide text-teal-800 shadow-sm backdrop-blur-md dark:border-teal-300/35 dark:bg-slate-950/60 dark:text-teal-200">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-0.5 text-xs font-semibold uppercase tracking-wide text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
                 Manage Booking
               </p>
-              <h1 className="mt-1.5 font-mono text-3xl font-extrabold tracking-tight text-slate-950 [text-shadow:0_0_20px_rgba(255,255,255,0.95)] dark:text-white dark:[text-shadow:0_4px_20px_rgba(0,0,0,0.8)]">
+              <h1 className="mt-1.5 font-mono text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
                 {bookingCode}
               </h1>
             </div>
