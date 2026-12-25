@@ -9,7 +9,8 @@ import {
   Award,
   CalendarDays,
   ChevronDown,
-  Flower2,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   LogOut,
   MapPin,
@@ -17,7 +18,6 @@ import {
   Scissors,
   Settings,
   Sparkles,
-  Store,
   Sun,
   Trash2,
   User,
@@ -75,30 +75,39 @@ const MENU_CATEGORIES = [
   { key: 'women', label: 'Women' },
 ] as const;
 
-const CATEGORY_CARDS = [
+const HERO_ADS = [
   {
-    key: 'men',
-    title: "Men's Grooming",
-    subtitle: 'Barbers, precision fades, beard styling & spa',
-    tag: 'Barber · Salon · Spa',
-    iconBg: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
-    icon: Scissors,
+    id: 'first-booking',
+    badge: 'LIMITED TIME OFFER',
+    headline: 'FLAT 30% OFF*',
+    subheadline: 'ON YOUR 1ST SALON OR GROOMING BOOKING',
+    promoCode: 'QWIK30',
+    ctaLabel: 'Book Now',
+    targetAudience: '',
+    bgClass: 'from-slate-900 via-teal-900 to-emerald-900 text-white',
+    accentClass: 'bg-amber-400 text-slate-950',
   },
   {
-    key: 'women',
-    title: "Women's Salon & Beauty",
-    subtitle: 'Hair couture, facials, bridal care & boutiques',
-    tag: 'Salon · Spa · Boutique',
-    iconBg: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
-    icon: Flower2,
+    id: 'mens-grooming',
+    badge: "MEN'S GROOMING FEST",
+    headline: 'SIGNATURE FADES & BEARD CARE',
+    subheadline: 'Top-rated barbers & executive lounges starting at ₹100',
+    promoCode: 'MEN20',
+    ctaLabel: 'Explore Men',
+    targetAudience: 'men',
+    bgClass: 'from-slate-900 via-sky-950 to-slate-800 text-white',
+    accentClass: 'bg-sky-400 text-slate-950',
   },
   {
-    key: '',
-    title: 'All Approved Studios',
-    subtitle: 'Explore every salon, barber, spa & studio near you',
-    tag: 'Interactive Map · Live Slots',
-    iconBg: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300',
-    icon: Store,
+    id: 'womens-beauty',
+    badge: "WOMEN'S LUXURY SPA",
+    headline: 'GLOW FACIALS & HAIR COUTURE',
+    subheadline: 'Curated salons, spas & bridal studios near you',
+    promoCode: 'GLOW25',
+    ctaLabel: 'Explore Women',
+    targetAudience: 'women',
+    bgClass: 'from-rose-950 via-pink-900 to-slate-900 text-white',
+    accentClass: 'bg-rose-300 text-slate-950',
   },
 ] as const;
 
@@ -119,6 +128,14 @@ export function AccountExperience({
   const [wishlistOpen, setWishlistOpen] = React.useState(false);
   const [wishlist, setWishlist] = React.useState<WishlistShop[]>([]);
   const [recommendedShops, setRecommendedShops] = React.useState<RecommendedShop[]>([]);
+  const [adIndex, setAdIndex] = React.useState(0);
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      setAdIndex((prev) => (prev + 1) % HERO_ADS.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const settingsRef = React.useRef<HTMLDivElement | null>(null);
   const bookingsSectionRef = React.useRef<HTMLElement | null>(null);
@@ -365,94 +382,98 @@ export function AccountExperience({
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-7 sm:px-6">
         {view === 'showcase' ? (
           <div className="space-y-8">
-            {/* Clean Marketplace Welcome Banner (Swiggy / AJIO / Flipkart style) */}
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-                <div className="space-y-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Welcome, {userName}
-                  </span>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-                    Book salons, barbers &amp; beauty studios near you
-                  </h1>
-                  <p className="max-w-xl text-sm text-slate-600 dark:text-slate-300">
-                    Pick <strong>All</strong>, <strong>Men</strong>, or <strong>Women</strong> from
-                    the menu bar above—or choose a category below—to browse live maps, save your
-                    favorites to Wishlist, and book instant slots.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => enterCategory('')}
-                    className="tap-target inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
-                  >
-                    <span>Explore All Shops</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProfileOpen(true)}
-                    className="tap-target inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                  >
-                    <CalendarDays className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
-                    <span>My Bookings ({bookings.length})</span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* Clean Category Cards */}
-            <section aria-label="Browse by category" className="space-y-4">
-              <div>
-                <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
-                  Browse by Category
-                </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Select a section to view nearby shops, live map pins, and open slots.
-                </p>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                {CATEGORY_CARDS.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <button
-                      key={card.title}
-                      type="button"
-                      onClick={() => enterCategory(card.key)}
-                      className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-400/70 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-500/60"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.iconBg}`}
+            {/* Big Advertisement Carousel (AJIO / Flipkart / Swiggy style) */}
+            {(() => {
+              const activeAd = HERO_ADS[adIndex] ?? HERO_ADS[0];
+              return (
+                <section
+                  aria-label="Featured salon offers"
+                  className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${activeAd.bgClass} px-6 py-10 shadow-md sm:px-12 sm:py-14`}
+                >
+                  <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+                    <div className="max-w-xl space-y-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider ${activeAd.accentClass}`}
+                      >
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        {activeAd.badge}
+                      </span>
+                      <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
+                        {activeAd.headline}
+                      </h1>
+                      <p className="text-sm font-medium text-white/85 sm:text-base">
+                        {activeAd.subheadline}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => enterCategory(activeAd.targetAudience)}
+                          className="tap-target inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-slate-100"
                         >
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:bg-teal-50 group-hover:text-teal-700 dark:bg-slate-800 dark:text-slate-300">
+                          <span>{activeAd.ctaLabel}</span>
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <span className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+                          Use Code:{' '}
+                          <strong className="ml-1 font-extrabold text-amber-300">
+                            {activeAd.promoCode}
+                          </strong>
                         </span>
                       </div>
+                    </div>
 
-                      <div className="space-y-1">
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                          {card.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {card.subtitle}
+                    <div className="hidden flex-col items-end gap-2 md:flex">
+                      <div className="rounded-2xl border border-white/20 bg-white/10 px-6 py-5 text-right backdrop-blur-sm">
+                        <p className="text-[11px] font-semibold uppercase tracking-widest text-white/75">
+                          QwikSlot Exclusive
+                        </p>
+                        <p className="mt-1 text-2xl font-black tracking-tight">
+                          Instant Live Slots
+                        </p>
+                        <p className="mt-1 text-xs text-white/80">
+                          Zero waiting · Verified studios
                         </p>
                       </div>
+                    </div>
+                  </div>
 
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-300">
-                        {card.tag}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                  {/* Carousel Controls */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdIndex((prev) => (prev - 1 + HERO_ADS.length) % HERO_ADS.length)
+                    }
+                    aria-label="Previous advertisement"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white transition hover:bg-black/50"
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdIndex((prev) => (prev + 1) % HERO_ADS.length)}
+                    aria-label="Next advertisement"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/30 p-2 text-white transition hover:bg-black/50"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+
+                  {/* Slide Dots */}
+                  <div className="mt-6 flex items-center justify-center gap-2">
+                    {HERO_ADS.map((ad, idx) => (
+                      <button
+                        key={ad.id}
+                        type="button"
+                        onClick={() => setAdIndex(idx)}
+                        aria-label={`Show slide ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all ${
+                          idx === adIndex ? 'w-7 bg-white' : 'w-2 bg-white/40 hover:bg-white/70'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
 
             {/* Saved Wishlist Quick-Rebook Strip (if any) */}
             {wishlist.length > 0 && (
